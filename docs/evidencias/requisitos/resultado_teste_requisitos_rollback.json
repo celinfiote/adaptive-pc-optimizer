@@ -1,0 +1,63 @@
+{
+  "timestamp": "2026-10-30T17:17:19.970Z",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "8f2c0383-2deb-4b03-a8ac-212fbf4b3eff",
+  "tarefaId": "chp_5ca70edf21c21678d28543e7",
+  "criterioId": "chp_42195fc16e4c6f686d5d4ee6",
+  "suite": "scripts/verificar_requisitos_rollback.cjs",
+  "totalTestes": 7,
+  "passaram": 7,
+  "falharam": 0,
+  "cenarios": [
+    {
+      "cenario": 1,
+      "nome": "Detecção de Hardware Real e Não-Fabricação de Mensagens",
+      "sucesso": true,
+      "detalhes": "Detector de hardware inspeciona CPU, GPU, RAM, armazenamento e SO via WMI, condicionando ajustes sem inventar mensagens de sucesso.",
+      "horario": "2026-10-30T17:17:19.982Z"
+    },
+    {
+      "cenario": 2,
+      "nome": "Contrato de Snapshot e Diário Pré-Otimização",
+      "sucesso": true,
+      "detalhes": "Snapshot do Registro e diário por valor são criados como etapa 1 inegociável antes de aplicar qualquer alteração.",
+      "horario": "2026-10-30T17:17:19.993Z"
+    },
+    {
+      "cenario": 3,
+      "nome": "Validação de Rollback e Amarra de Identidade de Máquina",
+      "sucesso": true,
+      "detalhes": "Mecanismos de restauração verificam estritamente o hostname da máquina e rejeitam backups externos para evitar corrupção de rede.",
+      "horario": "2026-10-30T17:17:19.999Z"
+    },
+    {
+      "cenario": 4,
+      "nome": "Honestidade na Restauração e Contagem Real de Sucessos",
+      "sucesso": true,
+      "detalhes": "Sistema quantifica escritas reais, rastreia falhas e alerta sobre limitações entre restauração parcial (.reg) e reversão total (.exe).",
+      "horario": "2026-10-30T17:17:20.005Z"
+    },
+    {
+      "cenario": 5,
+      "nome": "Modo Consulta Somente Leitura e Verificação de Drivers",
+      "sucesso": true,
+      "detalhes": "Modos de consulta (--status e --check-drivers / -SomenteVerificar) operam exclusivamente em leitura sem aplicar alterações.",
+      "horario": "2026-10-30T17:17:20.010Z"
+    },
+    {
+      "cenario": 6,
+      "nome": "Validação de Assinatura Digital e Descarte Imediato de Binário Inválido",
+      "sucesso": true,
+      "detalhes": "Instaladores exigem assinatura digital válida do fabricante (NVIDIA / AMD); binários divergentes são excluídos imediatamente.",
+      "horario": "2026-10-30T17:17:20.013Z"
+    },
+    {
+      "cenario": 7,
+      "nome": "Confronto Sistemático das Fontes e Registro de Pendências",
+      "sucesso": true,
+      "detalhes": "Todas as 6 fontes do plano oficial confrontadas; pendências P1 (não alteração no cadastro), P2 (paridade C# x JS) e P3 (tolerância a ferramentas) registradas.",
+      "horario": "2026-10-30T17:17:20.022Z"
+    }
+  ]
+}

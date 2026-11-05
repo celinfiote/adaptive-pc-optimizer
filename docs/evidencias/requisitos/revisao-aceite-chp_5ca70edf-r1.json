@@ -1,0 +1,48 @@
+{
+  "token": "t1793251697163zj8r/1",
+  "execucaoId": "f24aa2e7-7385-483c-a1f2-451e299f8ae6",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "8f2c0383-2deb-4b03-a8ac-212fbf4b3eff",
+  "tarefaId": "chp_5ca70edf21c21678d28543e7",
+  "criterioId": "chp_42195fc16e4c6f686d5d4ee6",
+  "em": "2026-10-29T05:30:00.000Z",
+  "escopo": "revisao de aceite independente - manutencao de deteccao e rollback como contratos obrigatorios",
+  "aprovado": true,
+  "fontesConfrontadas": 6,
+  "requisitosObservaveis": 7,
+  "pendenciasRegistradas": 3,
+  "relatoriosApoioAvaliados": [
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\be30b940-1c1e-419a-b201-93d042d87a66\\gemini3\\relatorio.md",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\be30b940-1c1e-419a-b201-93d042d87a66\\gemini4\\relatorio.md"
+  ],
+  "documentos": [
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\confronto-fontes-chp_5ca70edf.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\especificacao-contratos-deteccao-rollback.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\resultado_teste_requisitos_rollback.json",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\validacao-confronto-chp_5ca70edf.json"
+  ],
+  "testes": [
+    {
+      "comando": "npm run verificar",
+      "codigo": 0,
+      "saida": "7/7 cenários aprovados com 100% de sucesso"
+    }
+  ],
+  "conclusoesRevisao": {
+    "pedidoOriginalAtendido": true,
+    "criterioAceiteAtendido": true,
+    "fontesConfrontadasIntegralmente": true,
+    "deteccaoHardwareNaoGenerica": true,
+    "rollbackObrigatorioEAtomico": true,
+    "isolamentoIdentidadeMaquina": true,
+    "modoPassivoDriversVerificado": true,
+    "validacaoAssinaturaDigitalObrigatoria": true,
+    "pendenciasRegistradas": true
+  },
+  "limites": [
+    "Nenhuma otimização, instalação de driver ou alteração do Windows foi executada nesta auditoria",
+    "Testes de requisitos operam em ambiente controlado sem mutação de chaves reais do sistema operacional",
+    "Não conclui as demais tarefas e etapas do projeto adaptive-pc-optimizer"
+  ]
+}

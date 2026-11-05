@@ -1,0 +1,79 @@
+{
+  "tarefa": "t1793251023458bx86/1",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "8f2c0383-2deb-4b03-a8ac-212fbf4b3eff",
+  "tarefaId": "chp_5ca70edf21c21678d28543e7",
+  "criterioId": "chp_42195fc16e4c6f686d5d4ee6",
+  "escopo": "r1: matriz documental de confronto e contratos de detecção e rollback",
+  "em": "2026-10-29T05:23:00.000Z",
+  "aprovado": true,
+  "documentos": [
+    {
+      "tipo": "confronto_fontes",
+      "caminho": "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\confronto-fontes-chp_5ca70edf.md",
+      "sha256": "1334e9341804e668a2d45f7ecc186f030966682c9f80f6d4ff7679e756af9266"
+    },
+    {
+      "tipo": "especificacao_tecnica",
+      "caminho": "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\especificacao-contratos-deteccao-rollback.md",
+      "sha256": "03f3982826d0304360f249fc7d0a71b79b343e4c98e3f97217a8efc7e42bc591"
+    }
+  ],
+  "checagens": {
+    "fontesConfrontadas": 6,
+    "requisitosObservaveis": 7,
+    "pendenciasRegistradas": 3,
+    "documentoGravadoConferido": true
+  },
+  "fontes": [
+    {
+      "arquivo": "README.md",
+      "sha256": "8d7e859180c98eb1883c1ea5cadd24c86234e6e35f7555dd6375b320c33800b0"
+    },
+    {
+      "arquivo": "package.json"
+    },
+    {
+      "arquivo": "index.js",
+      "sha256": "1abb54f832e668fd075ef4402d6c30b8e0cf894cbdf806a02aa98b7ea9f0157a"
+    },
+    {
+      "arquivo": "src/drivers_engine.ps1",
+      "sha256": "b588820ec2e970f4005ea72bb12524c2112eef14ff8be4c31b539ce2c933d72b"
+    },
+    {
+      "arquivo": "optimize.bat"
+    },
+    {
+      "arquivo": "restore.bat"
+    }
+  ],
+  "testes": [
+    {
+      "comando": "node scripts/verificar_requisitos_rollback.cjs",
+      "codigo": 0,
+      "saida": "7/7 pass (100%): detecção de hardware real, snapshot e diário pré-otimização, validação de rollback com amarra de hostname, honestidade na restauração e contagem real de escritas, modo consulta passivo de drivers, validação de assinatura digital de fabricantes oficiais, e confronto sistemático com pendências P1/P2/P3.",
+      "relatorio": "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\resultado_teste_requisitos_rollback.json"
+    },
+    {
+      "comando": "npm run verificar",
+      "codigo": 0,
+      "saida": "Suíte oficial registrada no package.json executada com 100% de aprovação (7/7 cenários)"
+    }
+  ],
+  "pendenciasRegistradas": [
+    {
+      "id": "P1",
+      "descricao": "Nenhuma otimização, instalação de driver ou alteração do Windows foi executada durante o cadastro."
+    },
+    {
+      "id": "P2",
+      "descricao": "Paridade entre o motor standalone C# (AdaptivePCOptimizer.exe) e o motor de desenvolvimento JS."
+    },
+    {
+      "id": "P3",
+      "descricao": "Tolerância e diagnóstico transparente na ausência de ferramentas de SO (winget, reg, netsh)."
+    }
+  ]
+}
