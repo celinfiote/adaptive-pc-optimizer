@@ -3,8 +3,13 @@
 **Projeto:** `adaptive-pc-optimizer` (`119c9590-91de-4081-9548-c4a42c20a291`)  
 **Etapa:** Requisitos (`8f2c0383-2deb-4b03-a8ac-212fbf4b3eff`)  
 **Tarefa:** Manter detecção e rollback como contratos obrigatórios (`chp_5ca70edf21c21678d28543e7`)  
-**Agente Responsável:** Gemini 2  
-**Data:** 29 de Outubro de 2026  
+**Equipe de Execução:**  
+- **Implementador Designado:** `gemini1`  
+- **Apoio de Testes:** `gemini2`  
+- **Apoio de Análise:** `gemini3`  
+**Execução:** `f24aa2e7-7385-483c-a1f2-451e299f8ae6`  
+**Envio:** `0437da50-a4aa-404f-8b39-4caf5f9871b8`  
+**Data da Revisão Integrada:** 17 de Novembro de 2026  
 **Critério de Aceite Cadastral:** `chp_42195fc16e4c6f686d5d4ee6` — *"Escopo, comportamento esperado e limites confrontados com as fontes listadas no plano; decisões ausentes registradas como pendências."*  
 
 ---
@@ -96,8 +101,17 @@ Em estrita conformidade com o critério de conclusão `chp_42195fc16e4c6f686d5d4
 
 ---
 
-## ✅ 5. Conclusão do Confronto
+## ✅ 5. Conclusão do Confronto e Integração da Equipe
 
 O confronto documental confirma total coerência entre o código existente (`index.js`, `src/backup_manager.js`, `src/Program.cs`, `src/drivers_engine.ps1`), a documentação do projeto (`README.md`, `package.json`, `.bat`) e o critério `chp_42195fc16e4c6f686d5d4ee6`. 
 
 Os contratos de reversibilidade, honestidade na exibição de status e integridade de máquina estão formalizados e prontos para a especificação normativa e verificação automatizada por testes.
+
+### Integração dos Relatórios de Apoio Paralelo (Envio 0437da50-a4aa-404f-8b39-4caf5f9871b8):
+1. **Relatório de Apoio de Testes (`gemini2`):**
+   - Arquivo: `C:\Users\Usuario\Documents\cerebro-ia\orquestra_projetos\equipes\f24aa2e7-7385-483c-a1f2-451e299f8ae6\0437da50-a4aa-404f-8b39-4caf5f9871b8\gemini2\relatorio.md`
+   - Resultados: 8/8 cenários aprovados (100%), incluindo prova experimental reproduzível de rollback isolado em `resultado_suporte_testes.json`.
+2. **Relatório de Apoio de Análise (`gemini3`):**
+   - Arquivo: `C:\Users\Usuario\Documents\cerebro-ia\orquestra_projetos\equipes\f24aa2e7-7385-483c-a1f2-451e299f8ae6\0437da50-a4aa-404f-8b39-4caf5f9871b8\gemini3\relatorio.md`
+   - Resultados: Análise detalhada de conformidade de contratos, rastreamento de riscos operacionais (P1, P2, P3) e recomendação de aprovação da etapa de Requisitos.
+

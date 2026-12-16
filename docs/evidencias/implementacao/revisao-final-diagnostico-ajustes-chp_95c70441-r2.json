@@ -1,0 +1,55 @@
+{
+  "token": "t1794924740581m7ek/2",
+  "execucaoId": "f24aa2e7-7385-483c-a1f2-451e299f8ae6",
+  "envioId": "b8796083-88ee-4a13-aa62-12cca15615f2",
+  "revisaoFinalObrigatoria": true,
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "ed7a1294-8aad-4b67-87bf-a7d1d81c2091",
+  "tarefaId": "chp_95c70441fe5c1b278cef6cf7",
+  "criterioId": "chp_fc9144da5421ab309ecb1134",
+  "em": "2026-11-17T14:31:17.000Z",
+  "escopo": "Revisão final conclusiva de diagnóstico de hardware e ajustes reais",
+  "aprovado": true,
+  "equipe": {
+    "implementador": "gemini1",
+    "apoioTestes": "gemini2",
+    "apoioAnalise": "gemini3"
+  },
+  "relatoriosApoioIntegrados": [
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\b8796083-88ee-4a13-aa62-12cca15615f2\\gemini2\\relatorio.md",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\b8796083-88ee-4a13-aa62-12cca15615f2\\gemini2\\resultado_suporte_diagnostico.json",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\b8796083-88ee-4a13-aa62-12cca15615f2\\gemini3\\relatorio.md"
+  ],
+  "documentos": [
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\implementacao\\auditoria_diagnostico_ajustes_chp_95c70441.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\implementacao\\resultado_teste_diagnostico_ajustes.json",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\scripts\\verificar_diagnostico_ajustes.cjs"
+  ],
+  "testes": [
+    {
+      "comando": "npm run verificar:tudo",
+      "codigo": 0,
+      "saida": "15/15 cenários aprovados com 100% de sucesso (8/8 diagnóstico + 7/7 requisitos)"
+    },
+    {
+      "comando": "node test_suporte_diagnostico_ajustes.cjs (gemini2)",
+      "codigo": 0,
+      "saida": "8/8 cenários aprovados com 100% de sucesso"
+    }
+  ],
+  "conclusoesRevisao": {
+    "pedidoOriginalAtendido": true,
+    "criterioAceiteAtendido": true,
+    "diagnosticoHardwareFidedigno": true,
+    "toleranciaAFerramentasNativas": true,
+    "leituraAoVivoValoresRegistro": true,
+    "ajustesCondicionadosAoHardware": true,
+    "incolumidadeSistemaHostGarantida": true
+  },
+  "limites": [
+    "Nenhuma otimização, instalação de driver ou alteração do Windows foi executada nesta auditoria",
+    "Testes de implementação operam em ambiente controlado sem mutação de chaves reais do sistema operacional",
+    "Não conclui as demais tarefas e etapas do projeto adaptive-pc-optimizer"
+  ]
+}

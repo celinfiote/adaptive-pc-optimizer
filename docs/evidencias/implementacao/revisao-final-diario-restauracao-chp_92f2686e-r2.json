@@ -1,0 +1,57 @@
+{
+  "token": "t1794926242747h962/2",
+  "execucaoId": "f24aa2e7-7385-483c-a1f2-451e299f8ae6",
+  "envioId": "6d2b20eb-9743-4c8d-95f7-f3e3dc3129bc",
+  "revisaoFinalObrigatoria": true,
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "ed7a1294-8aad-4b67-87bf-a7d1d81c2091",
+  "tarefaId": "chp_92f2686e848c37ae60acd797",
+  "criterioId": "chp_fc9144da5421ab309ecb1134",
+  "em": "2026-11-17T14:46:11.000Z",
+  "escopo": "Revisão final conclusiva do diário e restauração exata dos valores anteriores",
+  "aprovado": true,
+  "equipe": {
+    "implementador": "gemini1",
+    "apoioTestes": "gemini2",
+    "apoioAnalise": "gemini3"
+  },
+  "relatoriosApoioIntegrados": [
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\6d2b20eb-9743-4c8d-95f7-f3e3dc3129bc\\gemini2\\relatorio.md",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\6d2b20eb-9743-4c8d-95f7-f3e3dc3129bc\\gemini2\\resultado_suporte_diario.json",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\6d2b20eb-9743-4c8d-95f7-f3e3dc3129bc\\gemini3\\relatorio.md"
+  ],
+  "documentos": [
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\implementacao\\ensaio_descartavel_diario_restauracao_chp_92f2686e.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\implementacao\\resultado_teste_diario_restauracao.json",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\scripts\\verificar_diario_restauracao.cjs"
+  ],
+  "testes": [
+    {
+      "comando": "npm run verificar:tudo",
+      "codigo": 0,
+      "saida": "23/23 cenários aprovados com 100% de sucesso (8/8 diário + 8/8 diagnóstico + 7/7 requisitos)"
+    },
+    {
+      "comando": "node test_suporte_diario_restauracao.cjs (gemini2)",
+      "codigo": 0,
+      "saida": "8/8 cenários aprovados com 100% de sucesso"
+    }
+  ],
+  "conclusoesRevisao": {
+    "pedidoOriginalAtendido": true,
+    "criterioAceiteAtendido": true,
+    "restauracaoExataSemValorArbitrario": true,
+    "toleranciaAGravacoesParcialmenteFalhas": true,
+    "tratamentoPermissoesInsuficientes": true,
+    "ordemInversaRollbackLIFO": true,
+    "protecaoAntiMachineLeak": true,
+    "resilienciaArquivosCorrompidos": true,
+    "incolumidadeSistemaHostGarantida": true
+  },
+  "limites": [
+    "Nenhuma otimização, instalação de driver ou alteração do Windows foi executada nesta auditoria",
+    "Testes e ensaios executados em sandbox descartável sem mutação de chaves reais do sistema operacional",
+    "Não conclui as demais tarefas e etapas do projeto adaptive-pc-optimizer"
+  ]
+}
