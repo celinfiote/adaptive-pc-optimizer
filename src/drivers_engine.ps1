@@ -1,11 +1,11 @@
 # ============================================================================
-#  Motor de drivers do Adaptive PC Optimizer (embutido no .exe, opcao [2]).
+#  Motor de drivers do Adaptive PC Optimizer (embutido no .exe, opcoes [2] e [5]).
 #
 #  Detecta o hardware e instala a MELHOR versao de driver pra ele, sempre de
 #  fonte oficial, com a assinatura digital do fabricante conferida ANTES de
 #  executar qualquer coisa:
 #   1. GPU NVIDIA  -> catalogo oficial da NVIDIA: driver Game Ready WHQL mais
-#                     recente QUE SUPORTA aquele modelo (ex.: RTX 3060 = 617.x;
+#                     recente QUE SUPORTA aquele modelo (ex.: RTX 3060 = 621.x;
 #                     GTX 1050 Ti = 582.x, o ultimo ramo com suporte a ela).
 #   2. Chipset AMD -> pagina oficial da AMD do chipset da placa-mae (B550, X570,
 #                     B650...), instalador AMD Chipset Software.
@@ -16,29 +16,39 @@
 #
 #  -SomenteVerificar: mostra o que esta instalado x o que existe, sem baixar
 #  nem instalar nada.
+#
+#  Codigo de saida: 0 = tudo resolvido; 3 = alguma fonte nao respondeu ou algum
+#  driver nao foi instalado (o .exe entao abre as paginas oficiais).
+#
+#  Arquivo em ASCII de proposito: o PowerShell 5.1 le .ps1 sem BOM como ANSI.
 # ============================================================================
 param(
   [switch]$SomenteVerificar,
-  [string]$Pasta = (Join-Path $env:TEMP 'AdaptivePCOptimizer_drivers')
+  [string]$Pasta = (Join-Path $env:TEMP ('AdaptivePCOptimizer_drivers_' + [guid]::NewGuid().ToString('N')))
 )
 $ErrorActionPreference = 'Continue'
 $ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36'
 $resumo = New-Object System.Collections.ArrayList
-$precisaReiniciar = $false
+$script:precisaReiniciar = $false
+$script:codigo = 0
 
 function Titulo($t) { Write-Host "`n  == $t ==" -ForegroundColor Cyan }
 function Info($t) { Write-Host "     $t" }
 function Bom($t) { Write-Host "     [ok] $t" -ForegroundColor Green }
 function Alerta($t) { Write-Host "     [!] $t" -ForegroundColor Yellow }
 function Registrar($item, $estado) { [void]$resumo.Add([pscustomobject]@{ Item = $item; Resultado = $estado }) }
+# Algo ficou por resolver: avisa, entra no resumo e muda o codigo de saida.
+function Pendencia($item, $estado, $aviso) { Alerta $aviso; Registrar $item $estado; $script:codigo = 3 }
 
 function Baixar($url, $destino, $referer) {
   New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null
   $h = @{}; if ($referer) { $h['Referer'] = $referer }
-  Invoke-WebRequest $url -UseBasicParsing -UserAgent $UA -Headers $h -OutFile $destino -TimeoutSec 3600
+  Invoke-WebRequest $url -UseBasicParsing -UserAgent $UA -Headers $h -OutFile $destino -TimeoutSec 3600 -ErrorAction Stop
 }
+
+function Instalador($arquivo, $argumentos) { return (Start-Process $arquivo -ArgumentList $argumentos -Wait -PassThru).ExitCode }
 
 # So' executa arquivo com assinatura digital valida DO FABRICANTE esperado.
 function AssinaturaConfere($arquivo, $fabricante) {
@@ -61,43 +71,68 @@ function Achar7z {
 # DriverVersion do Windows ("32.0.16.1664") -> versao NVIDIA ("616.64"): os 5
 # ultimos digitos das duas ultimas partes.
 function VersaoNvidia($driverVersion) {
-  $p = $driverVersion -split '\.'
+  $p = "$driverVersion" -split '\.'
   if ($p.Count -lt 4) { return $null }
   $d = ($p[2] + $p[3].PadLeft(4, '0'))
   $d = $d.Substring($d.Length - 5)
   return [version]("{0}.{1}" -f [int]$d.Substring(0, 3), [int]$d.Substring(3))
 }
 
-function DriverNvidia {
-  $gpus = @(Get-CimInstance Win32_VideoController | ? { $_.Name -match 'NVIDIA' })
-  if (-not $gpus) { return $false }
-  $g = $gpus[0]
-  $modelo = ($g.Name -replace '^NVIDIA\s+', '').Trim()
+# Pelo barramento PCI (10DE = NVIDIA): logo depois de formatar, a placa ainda se
+# chama "Microsoft Basic Display Adapter".
+function PlacaNvidia { return Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -match 'VEN_10DE' } | Select-Object -First 1 }
+
+function ENotebook {
+  $tipos = @(Get-CimInstance Win32_SystemEnclosure | ForEach-Object { $_.ChassisTypes })
+  return [bool]($tipos | Where-Object { $_ -in 8, 9, 10, 14, 30, 31, 32 })
+}
+
+# TypeID 2 = series ("GeForce 16 Series"), 3 = modelos ("GeForce GTX 1650").
+function ListaNvidia($tipo) {
+  $r = Invoke-WebRequest "https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=$tipo" -UseBasicParsing -UserAgent $UA -TimeoutSec 60 -ErrorAction Stop
+  return ([xml]$r.Content).LookupValueSearch.LookupValues.LookupValue
+}
+
+# O catalogo escreve "GeForce RTX 3060" mas "NVIDIA GeForce RTX 4070", entao os dois
+# lados sao comparados sem o prefixo. E alguns modelos (GTX 1650, 1050 Ti...) aparecem
+# duas vezes, em series de desktop e de notebook, que tem instaladores diferentes.
+function EscolherProduto($catalogo, $series, $nomeGpu, $notebook) {
+  $modelo = ($nomeGpu -replace '^NVIDIA\s+', '').Trim()
+  $achados = @($catalogo | Where-Object { ($_.Name -replace '^NVIDIA\s+', '').Trim() -eq $modelo })
+  if ($achados.Count -gt 1) {
+    $deNotebook = @($series | Where-Object { $_.Name -match '\(Notebook' } | ForEach-Object { $_.Value })
+    $certos = @($achados | Where-Object { ($deNotebook -contains $_.ParentID) -eq $notebook })
+    if ($certos) { $achados = $certos }
+  }
+  return $achados | Select-Object -First 1
+}
+
+function DriverNvidia($g) {
   Titulo "Placa de video: $($g.Name)"
   $atual = VersaoNvidia $g.DriverVersion
   Info ("driver instalado: " + $(if ($atual) { $atual } else { 'nenhum / generico' }))
 
-  try {
-    $cat = ([xml](Invoke-WebRequest 'https://www.nvidia.com/Download/API/lookupValueSearch.aspx?TypeID=3' -UseBasicParsing -UserAgent $UA -TimeoutSec 60).Content).LookupValueSearch.LookupValues.LookupValue
-  } catch { Alerta "catalogo da NVIDIA fora do ar: $($_.Exception.Message)"; Registrar 'Driver NVIDIA' 'catalogo indisponivel'; return $true }
-  $prod = $cat | ? { $_.Name -eq $modelo } | Select -First 1
-  if (-not $prod) { Alerta "modelo '$modelo' nao encontrado no catalogo da NVIDIA"; Registrar 'Driver NVIDIA' 'modelo nao encontrado no catalogo'; return $true }
+  try { $prod = EscolherProduto (ListaNvidia 3) (ListaNvidia 2) $g.Name (ENotebook) }
+  catch { Pendencia 'Driver NVIDIA' 'catalogo indisponivel' "catalogo da NVIDIA fora do ar: $($_.Exception.Message)"; return }
+  if (-not $prod) { Pendencia 'Driver NVIDIA' 'modelo nao encontrado no catalogo' "modelo '$($g.Name)' nao encontrado no catalogo da NVIDIA"; return }
 
   $os = if ([Environment]::OSVersion.Version.Build -ge 22000) { 135 } else { 57 }
   $u = "https://gfwsl.geforce.com/services_toolkit/services/com/nvidia/services/AjaxDriverService.php?func=DriverManualLookup&psid=$($prod.ParentID)&pfid=$($prod.Value)&osID=$os&languageCode=1046&isWHQL=1&dch=1&upCRD=0&sort1=0&numberOfResults=1"
-  try { $r = Invoke-RestMethod $u -UserAgent $UA -TimeoutSec 60 } catch { Alerta "consulta de driver falhou: $($_.Exception.Message)"; Registrar 'Driver NVIDIA' 'consulta falhou'; return $true }
-  $info = $r.IDS[0].downloadInfo
-  if (-not $info.Version -or $info.DownloadURL -notmatch '^https://[a-z0-9.-]+\.nvidia\.com/') { Alerta 'a NVIDIA nao devolveu um driver valido pra este modelo'; Registrar 'Driver NVIDIA' 'sem driver no catalogo'; return $true }
+  try { $r = Invoke-RestMethod $u -UserAgent $UA -TimeoutSec 60 -ErrorAction Stop }
+  catch { Pendencia 'Driver NVIDIA' 'consulta falhou' "consulta de driver falhou: $($_.Exception.Message)"; return }
+  $info = @($r.IDS)[0].downloadInfo
+  if (-not $info.Version -or $info.DownloadURL -notmatch '^https://[a-z0-9.-]+\.nvidia\.com/') { Pendencia 'Driver NVIDIA' 'sem driver no catalogo' 'a NVIDIA nao devolveu um driver valido pra este modelo'; return }
   $melhor = [version]$info.Version
+  $item = "Driver NVIDIA $melhor"
   Info ("melhor driver pra este modelo: {0} Game Ready WHQL ({1})" -f $melhor, $info.ReleaseDateTime)
 
-  if ($atual -and $atual -ge $melhor) { Bom 'ja esta na melhor versao - nada a fazer'; Registrar "Driver NVIDIA $melhor" 'ja atualizado'; return $true }
-  if ($SomenteVerificar) { Info "-> seria instalado: $melhor (atual: $atual)"; Registrar "Driver NVIDIA $melhor" "disponivel (atual $atual)"; return $true }
+  if ($atual -and $atual -ge $melhor) { Bom 'ja esta na melhor versao - nada a fazer'; Registrar $item 'ja atualizado'; return }
+  if ($SomenteVerificar) { Info "-> seria instalado: $melhor (atual: $atual)"; Registrar $item "disponivel (atual $atual)"; return }
 
   $arq = Join-Path $Pasta ([IO.Path]::GetFileName($info.DownloadURL))
   Info ("baixando {0} ({1}) - pode demorar alguns minutos..." -f [IO.Path]::GetFileName($arq), $info.DownloadURLFileSize)
-  try { Baixar $info.DownloadURL $arq } catch { Alerta "download falhou: $($_.Exception.Message)"; Registrar "Driver NVIDIA $melhor" 'download falhou'; return $true }
-  if (-not (AssinaturaConfere $arq 'NVIDIA Corporation')) { Registrar "Driver NVIDIA $melhor" 'assinatura invalida - nao instalado'; return $true }
+  try { Baixar $info.DownloadURL $arq } catch { Pendencia $item 'download falhou' "download falhou: $($_.Exception.Message)"; return }
+  if (-not (AssinaturaConfere $arq 'NVIDIA Corporation')) { Pendencia $item 'assinatura invalida - nao instalado' 'o driver da NVIDIA nao foi instalado'; return }
 
   # Instalacao silenciosa: extrai com 7-Zip e roda o setup.exe com -s (sem janelas).
   # Sem 7-Zip, o proprio pacote repassa -s pro setup.
@@ -106,14 +141,13 @@ function DriverNvidia {
   if ($z) {
     $ext = Join-Path $Pasta "nvidia_$melhor"
     & $z x $arq "-o$ext" -y | Out-Null
-    $p = Start-Process (Join-Path $ext 'setup.exe') -ArgumentList '-s', '-noreboot', '-noeula' -Wait -PassThru
-  } else {
-    $p = Start-Process $arq -ArgumentList '-s', '-noreboot', '-noeula' -Wait -PassThru
+    $arq = Join-Path $ext 'setup.exe'
   }
-  $depois = VersaoNvidia ((Get-CimInstance Win32_VideoController | ? { $_.Name -match 'NVIDIA' } | Select -First 1).DriverVersion)
-  if ($depois -ge $melhor) { Bom "driver NVIDIA $melhor instalado"; Registrar "Driver NVIDIA $melhor" 'INSTALADO'; $script:precisaReiniciar = $true }
-  else { Alerta "o instalador terminou (codigo $($p.ExitCode)), mas o driver ativo ainda e' $depois - reinicie e confira"; Registrar "Driver NVIDIA $melhor" "incerto (codigo $($p.ExitCode))"; $script:precisaReiniciar = $true }
-  return $true
+  $saida = Instalador $arq @('-s', '-noreboot', '-noeula')
+  $script:precisaReiniciar = $true
+  $depois = VersaoNvidia (PlacaNvidia).DriverVersion
+  if ($depois -ge $melhor) { Bom "driver NVIDIA $melhor instalado"; Registrar $item 'INSTALADO' }
+  else { Pendencia $item "incerto (codigo $saida)" "o instalador terminou (codigo $saida), mas o driver ativo ainda e' $depois - reinicie e confira" }
 }
 
 # ---------------------------------------------------------------------------
@@ -125,7 +159,7 @@ $SOQUETE = @{
 }
 
 function ChipsetAmd {
-  $cpu = Get-CimInstance Win32_Processor | Select -First 1
+  $cpu = Get-CimInstance Win32_Processor | Select-Object -First 1
   if ($cpu.Manufacturer -notmatch 'AMD') { return }
   $placa = Get-CimInstance Win32_BaseBoard
   Titulo "Chipset AMD: $($placa.Manufacturer) $($placa.Product)"
@@ -136,80 +170,108 @@ function ChipsetAmd {
     Registrar 'Chipset AMD' 'chipset nao identificado (Windows Update cobre o basico)'; return
   }
   $inst = Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\*', 'HKLM:\Software\WOW6432Node\Microsoft\Windows\CurrentVersion\Uninstall\*' -ErrorAction SilentlyContinue |
-    ? { $_.DisplayName -match '^AMD Chipset Software' } | Select -First 1
+    Where-Object { $_.DisplayName -match '^AMD Chipset Software' } | Select-Object -First 1
   $atual = if ($inst -and $inst.DisplayVersion) { try { [version]$inst.DisplayVersion } catch { $null } } else { $null }
   Info ("chipset $chip | instalado: " + $(if ($atual) { $atual } else { 'nenhum' }))
 
   $pagina = "https://www.amd.com/en/support/downloads/drivers.html/chipsets/$($SOQUETE[$chip])/$($chip.ToLower()).html"
-  try { $html = (Invoke-WebRequest $pagina -UseBasicParsing -UserAgent $UA -TimeoutSec 60).Content } catch { Alerta "pagina da AMD indisponivel: $($_.Exception.Message)"; Registrar 'Chipset AMD' 'pagina indisponivel'; return }
+  try { $html = (Invoke-WebRequest $pagina -UseBasicParsing -UserAgent $UA -TimeoutSec 60 -ErrorAction Stop).Content }
+  catch { Pendencia 'Chipset AMD' 'pagina indisponivel' "pagina da AMD indisponivel: $($_.Exception.Message)"; return }
   $link = [regex]::Matches($html, 'https://drivers\.amd\.com/drivers/AMD_Chipset_Software_([\d.]+)\.exe', 'IgnoreCase') |
-    Sort-Object { [version]$_.Groups[1].Value } -Descending | Select -First 1
-  if (-not $link) { Alerta 'nao achei o instalador na pagina oficial da AMD'; Registrar 'Chipset AMD' 'link nao encontrado'; return }
-  $melhor = [version]$link.Groups[1].Value
+    Sort-Object { [version]$_.Groups[1].Value } -Descending | Select-Object -First 1
+  if (-not $link) { Pendencia 'Chipset AMD' 'link nao encontrado' 'nao achei o instalador na pagina oficial da AMD'; return }
   $melhorTexto = $link.Groups[1].Value   # como a AMD escreve (8.08.12.551), so' pra exibir
   Info "versao oficial mais recente: $melhorTexto"
-  $nomeItem = "Chipset AMD $melhorTexto"
-  if ($atual -and $atual -ge $melhor) { Bom 'ja esta na versao mais recente'; Registrar $nomeItem 'ja atualizado'; return }
-  if ($SomenteVerificar) { Info "-> seria instalado: $melhorTexto"; Registrar $nomeItem 'disponivel'; return }
+  $item = "Chipset AMD $melhorTexto"
+  if ($atual -and $atual -ge [version]$melhorTexto) { Bom 'ja esta na versao mais recente'; Registrar $item 'ja atualizado'; return }
+  if ($SomenteVerificar) { Info "-> seria instalado: $melhorTexto"; Registrar $item 'disponivel'; return }
 
   $arq = Join-Path $Pasta ([IO.Path]::GetFileName($link.Value))
   Info 'baixando da AMD...'
-  try { Baixar $link.Value $arq 'https://www.amd.com/' } catch { Alerta "download falhou: $($_.Exception.Message)"; Registrar $nomeItem 'download falhou'; return }
-  if (-not (AssinaturaConfere $arq 'Advanced Micro Devices')) { Registrar $nomeItem 'assinatura invalida - nao instalado'; return }
+  try { Baixar $link.Value $arq 'https://www.amd.com/' } catch { Pendencia $item 'download falhou' "download falhou: $($_.Exception.Message)"; return }
+  if (-not (AssinaturaConfere $arq 'Advanced Micro Devices')) { Pendencia $item 'assinatura invalida - nao instalado' 'o chipset da AMD nao foi instalado'; return }
   Info 'instalando (silencioso)...'
-  $p = Start-Process $arq -ArgumentList '/S' -Wait -PassThru
-  if ($p.ExitCode -eq 0) { Bom "AMD Chipset Software $melhorTexto instalado"; Registrar $nomeItem 'INSTALADO'; $script:precisaReiniciar = $true }
-  else { Alerta "instalador terminou com codigo $($p.ExitCode)"; Registrar $nomeItem "falhou (codigo $($p.ExitCode))" }
+  $saida = Instalador $arq @('/S')
+  # 3010 e 1641 sao sucesso: o instalador so' esta pedindo pra reiniciar.
+  if ($saida -in 0, 3010, 1641) { Bom "AMD Chipset Software $melhorTexto instalado"; Registrar $item 'INSTALADO'; $script:precisaReiniciar = $true }
+  else { Pendencia $item "falhou (codigo $saida)" "instalador terminou com codigo $saida" }
 }
 
 # ---------------------------------------------------------------------------
 # 3. Windows Update (drivers de todo o resto)
 # ---------------------------------------------------------------------------
-function DriversWindowsUpdate($temNvidia) {
-  Titulo 'Demais dispositivos (rede, Wi-Fi, Bluetooth, audio, video integrado...) - Windows Update'
-  try {
-    $sessao = New-Object -ComObject Microsoft.Update.Session
-    $sessao.ClientApplicationID = 'Adaptive PC Optimizer'
-    $busca = $sessao.CreateUpdateSearcher()
-    Info 'procurando drivers no catalogo da Microsoft (pode levar 1-2 minutos)...'
-    $res = $busca.Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
-  } catch { Alerta "Windows Update indisponivel: $($_.Exception.Message)"; Registrar 'Windows Update' 'indisponivel'; return }
+function SessaoWindowsUpdate { $s = New-Object -ComObject Microsoft.Update.Session; $s.ClientApplicationID = 'Adaptive PC Optimizer'; return $s }
 
-  $lista = New-Object -ComObject Microsoft.Update.UpdateColl
-  foreach ($u in $res.Updates) {
-    # O driver de video NVIDIA ja veio direto da NVIDIA (mais novo); o do Windows
-    # Update costuma ser mais antigo e poderia substitui-lo.
-    if ($temNvidia -and $u.Title -match 'NVIDIA' -and ($u.DriverClass -eq 'Display' -or $u.Title -match 'Display|Video')) { Info "ignorado (NVIDIA ja cuidada): $($u.Title)"; continue }
+function BuscarNoWindowsUpdate {
+  $res = (SessaoWindowsUpdate).CreateUpdateSearcher().Search("IsInstalled=0 and Type='Driver' and IsHidden=0")
+  return @($res.Updates | ForEach-Object { $_ })
+}
+
+function InstalarDoWindowsUpdate($lista) {
+  $sessao = SessaoWindowsUpdate
+  $col = New-Object -ComObject Microsoft.Update.UpdateColl
+  foreach ($u in $lista) { if (-not $u.EulaAccepted) { $u.AcceptEula() }; [void]$col.Add($u) }
+  $dl = $sessao.CreateUpdateDownloader(); $dl.Updates = $col; [void]$dl.Download()
+  $inst = $sessao.CreateUpdateInstaller(); $inst.Updates = $col
+  Info 'instalando...'
+  $r = $inst.Install()
+  if ($r.RebootRequired) { $script:precisaReiniciar = $true }
+  for ($i = 0; $i -lt $col.Count; $i++) {
+    # 2 = sucesso, 3 = sucesso com avisos
+    [pscustomobject]@{ Titulo = $col.Item($i).Title; Ok = ($r.GetUpdateResult($i).ResultCode -in 2, 3) }
+  }
+}
+
+function DriversWindowsUpdate($nvidiaCuidada) {
+  Titulo 'Demais dispositivos (rede, Wi-Fi, Bluetooth, audio, video integrado...) - Windows Update'
+  Info 'procurando drivers no catalogo da Microsoft (pode levar 1-2 minutos)...'
+  try { $achados = @(BuscarNoWindowsUpdate) }
+  catch { Pendencia 'Windows Update' 'indisponivel' "Windows Update indisponivel: $($_.Exception.Message)"; return }
+
+  $lista = @()
+  foreach ($u in $achados) {
+    # O driver de video NVIDIA vem direto da NVIDIA (mais novo); o do Windows Update
+    # costuma ser mais antigo e poderia substitui-lo.
+    if ($nvidiaCuidada -and $u.Title -match 'NVIDIA' -and ($u.DriverClass -eq 'Display' -or $u.Title -match 'Display|Video')) { Info "ignorado (NVIDIA ja cuidada): $($u.Title)"; continue }
+    # BIOS/firmware: uma queda de energia no meio pode inutilizar o PC. Fica pra pessoa decidir.
+    if ($u.DriverClass -eq 'Firmware') { Info "ignorado (firmware - instale pelo Windows Update, se quiser): $($u.Title)"; continue }
     Info "encontrado: $($u.Title)"
-    if (-not $u.EulaAccepted) { try { $u.AcceptEula() } catch { } }
-    [void]$lista.Add($u)
+    $lista += $u
   }
   if ($lista.Count -eq 0) { Bom 'nenhum driver pendente'; Registrar 'Windows Update (drivers)' 'nada pendente'; return }
   if ($SomenteVerificar) { Registrar 'Windows Update (drivers)' "$($lista.Count) disponivel(is)"; return }
 
   Info "baixando $($lista.Count) driver(s)..."
-  $dl = $sessao.CreateUpdateDownloader(); $dl.Updates = $lista; [void]$dl.Download()
-  $inst = $sessao.CreateUpdateInstaller(); $inst.Updates = $lista
-  Info 'instalando...'
-  $r = $inst.Install()
-  $okN = 0
-  for ($i = 0; $i -lt $lista.Count; $i++) {
-    $c = $r.GetUpdateResult($i).ResultCode   # 2 = sucesso, 3 = sucesso com erros
-    if ($c -eq 2 -or $c -eq 3) { $okN++; Bom $lista.Item($i).Title } else { Alerta "falhou: $($lista.Item($i).Title) (codigo $c)" }
-  }
-  if ($r.RebootRequired) { $script:precisaReiniciar = $true }
-  Registrar 'Windows Update (drivers)' "$okN de $($lista.Count) instalado(s)"
+  try { $feitos = @(InstalarDoWindowsUpdate $lista) }
+  catch { Pendencia 'Windows Update (drivers)' 'instalacao falhou' "o Windows Update falhou: $($_.Exception.Message)"; return }
+  $ruins = @($feitos | Where-Object { -not $_.Ok })
+  $feitos | Where-Object { $_.Ok } | ForEach-Object { Bom $_.Titulo }
+  $texto = "$($feitos.Count - $ruins.Count) de $($lista.Count) instalado(s)"
+  if ($ruins) { Pendencia 'Windows Update (drivers)' $texto ("falhou: " + ($ruins.Titulo -join '; ')) } else { Registrar 'Windows Update (drivers)' $texto }
 }
 
 # ---------------------------------------------------------------------------
-Write-Host ''
-if ($SomenteVerificar) { Write-Host '  (modo verificacao: nada sera baixado nem instalado)' -ForegroundColor DarkGray }
-New-Item -ItemType Directory -Force $Pasta | Out-Null
-$temNvidia = DriverNvidia
-ChipsetAmd
-DriversWindowsUpdate $temNvidia
+function Principal {
+  Write-Host ''
+  if ($SomenteVerificar) { Write-Host '  (modo verificacao: nada sera baixado nem instalado)' -ForegroundColor DarkGray }
 
-Write-Host "`n  ---------------- RESUMO DOS DRIVERS ----------------" -ForegroundColor Cyan
-$resumo | % { Write-Host ("   {0,-34} {1}" -f $_.Item, $_.Resultado) }
-if ($precisaReiniciar) { Write-Host "`n   REINICIE o PC para concluir a instalacao dos drivers." -ForegroundColor Yellow }
-if (-not $SomenteVerificar) { Remove-Item -LiteralPath $Pasta -Recurse -Force -ErrorAction SilentlyContinue }
+  $placa = PlacaNvidia
+  $comNome = $placa -and $placa.Name -match 'NVIDIA'
+  if ($comNome) { DriverNvidia $placa }
+  elseif ($placa) { Titulo 'Placa de video NVIDIA ainda sem driver'; Info 'o Windows Update instala o driver basico, que revela o modelo; em seguida vem o oficial' }
+  ChipsetAmd
+  DriversWindowsUpdate $comNome
+  if ($placa -and -not $comNome) {
+    $placa = PlacaNvidia
+    if ($placa.Name -match 'NVIDIA') { DriverNvidia $placa }
+    else { Pendencia 'Driver NVIDIA' 'modelo ainda nao identificado' 'placa NVIDIA ainda sem nome: reinicie o PC e rode esta opcao de novo' }
+  }
+
+  Write-Host "`n  ---------------- RESUMO DOS DRIVERS ----------------" -ForegroundColor Cyan
+  $resumo | ForEach-Object { Write-Host ("   {0,-34} {1}" -f $_.Item, $_.Resultado) }
+  if ($precisaReiniciar) { Write-Host "`n   REINICIE o PC para concluir a instalacao dos drivers." -ForegroundColor Yellow }
+  Remove-Item -LiteralPath $Pasta -Recurse -Force -ErrorAction SilentlyContinue
+}
+
+# Carregado com ". drivers_engine.ps1" (testes), so' define as funcoes.
+if ($MyInvocation.InvocationName -ne '.') { Principal; exit $codigo }

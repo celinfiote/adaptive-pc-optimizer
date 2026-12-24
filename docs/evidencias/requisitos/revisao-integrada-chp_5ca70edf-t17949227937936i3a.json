@@ -1,0 +1,56 @@
+{
+  "token": "t17949227937936i3a/1",
+  "execucaoId": "f24aa2e7-7385-483c-a1f2-451e299f8ae6",
+  "envioId": "0437da50-a4aa-404f-8b39-4caf5f9871b8",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "8f2c0383-2deb-4b03-a8ac-212fbf4b3eff",
+  "tarefaId": "chp_5ca70edf21c21678d28543e7",
+  "criterioId": "chp_42195fc16e4c6f686d5d4ee6",
+  "em": "2026-11-17T13:52:01.952Z",
+  "escopo": "Implementação e integração conclusiva dos contratos obrigatórios de detecção de hardware e rollback",
+  "aprovado": true,
+  "equipe": {
+    "implementador": "gemini1",
+    "apoioTestes": "gemini2",
+    "apoioAnalise": "gemini3"
+  },
+  "relatoriosApoioIntegrados": [
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\0437da50-a4aa-404f-8b39-4caf5f9871b8\\gemini2\\relatorio.md",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\0437da50-a4aa-404f-8b39-4caf5f9871b8\\gemini2\\resultado_suporte_testes.json",
+    "C:\\Users\\Usuario\\Documents\\cerebro-ia\\orquestra_projetos\\equipes\\f24aa2e7-7385-483c-a1f2-451e299f8ae6\\0437da50-a4aa-404f-8b39-4caf5f9871b8\\gemini3\\relatorio.md"
+  ],
+  "documentos": [
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\confronto-fontes-chp_5ca70edf.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\especificacao-contratos-deteccao-rollback.md",
+    "C:\\Users\\Usuario\\Documents\\adaptive-pc-optimizer\\docs\\evidencias\\requisitos\\resultado_teste_requisitos_rollback.json"
+  ],
+  "testes": [
+    {
+      "comando": "npm run verificar",
+      "codigo": 0,
+      "saida": "7/7 cenários aprovados com 100% de sucesso"
+    },
+    {
+      "comando": "node test_suporte_requisitos_rollback.cjs (gemini2)",
+      "codigo": 0,
+      "saida": "8/8 cenários aprovados com 100% de sucesso (incluindo prova prática de rollback)"
+    }
+  ],
+  "conclusoesRevisao": {
+    "pedidoOriginalAtendido": true,
+    "criterioAceiteAtendido": true,
+    "fontesConfrontadasIntegralmente": true,
+    "deteccaoHardwareNaoGenerica": true,
+    "rollbackObrigatorioEAtomico": true,
+    "isolamentoIdentidadeMaquina": true,
+    "modoPassivoDriversVerificado": true,
+    "validacaoAssinaturaDigitalObrigatoria": true,
+    "pendenciasRegistradas": true
+  },
+  "limites": [
+    "Nenhuma otimização, instalação de driver ou alteração do Windows foi executada nesta auditoria",
+    "Testes de requisitos operam em ambiente controlado sem mutação de chaves reais do sistema operacional",
+    "Não conclui as demais tarefas e etapas do projeto adaptive-pc-optimizer"
+  ]
+}

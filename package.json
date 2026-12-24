@@ -1,17 +1,21 @@
 {
   "name": "adaptive-pc-optimizer",
-  "version": "1.0.0",
-  "description": "Universal, Adaptive Windows Performance & Latency Optimizer for Gamers and Multi-Agent Game Developers",
+  "version": "1.1.0",
+  "description": "Otimizador reversível do Windows 10/11 com central de drivers e runtimes oficiais",
   "main": "index.js",
   "bin": {
     "adaptive-tweak": "./index.js"
   },
   "scripts": {
-    "verificar": "node scripts/verificar_requisitos_rollback.cjs",
     "start": "node index.js",
     "optimize": "node index.js --apply",
     "restore": "node index.js --restore",
-    "status": "node index.js --status"
+    "status": "node index.js --status",
+    "drivers": "node index.js --drivers",
+    "check-drivers": "node index.js --check-drivers",
+    "build": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/compilar.ps1",
+    "test": "powershell -NoProfile -ExecutionPolicy Bypass -File tests/testar.ps1",
+    "verificar:tudo": "npm test"
   },
   "keywords": [
     "windows-optimizer",
@@ -20,9 +24,11 @@
     "gaming-performance",
     "game-developer",
     "adaptive-tuning",
-    "hags",
-    "raw-input"
+    "hags"
   ],
   "author": "celinfiote",
-  "license": "MIT"
+  "license": "MIT",
+  "os": [
+    "win32"
+  ]
 }

@@ -4,7 +4,9 @@
 **Etapa:** Requisitos (`8f2c0383-2deb-4b03-a8ac-212fbf4b3eff`)  
 **Tarefa:** Manter detecção e rollback como contratos obrigatórios (`chp_5ca70edf21c21678d28543e7`)  
 **Identificador Normativo:** `SPEC-ADAPTIVE-REQ-001`  
-**Data:** 29 de Outubro de 2026  
+**Equipe:** `gemini1` (implementação), `gemini2` (apoio testes), `gemini3` (apoio análise)  
+**Execução:** `f24aa2e7-7385-483c-a1f2-451e299f8ae6` | **Envio:** `0437da50-a4aa-404f-8b39-4caf5f9871b8`  
+**Data:** 17 de Novembro de 2026  
 
 ---
 

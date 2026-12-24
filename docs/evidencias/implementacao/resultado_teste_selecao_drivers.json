@@ -1,0 +1,59 @@
+{
+  "dataIso": "2026-11-17T15:12:02.614Z",
+  "tarefaId": "chp_04926dd27aea073b715724ae",
+  "titulo": "Conferir seleção de drivers, assinatura e runtimes",
+  "etapaId": "ed7a1294-8aad-4b67-87bf-a7d1d81c2091",
+  "cenariosTotal": 8,
+  "cenariosAprovados": 8,
+  "taxaAprovacao": "100%",
+  "resultados": [
+    {
+      "id": 1,
+      "descricao": "Suporte a drivers por modelo (NVIDIA por catálogo de GPU e AMD por soquete AM4/AM5)",
+      "passou": true,
+      "detalhes": "Catálogo NVIDIA consultado via WMI/API e matriz de chipsets AMD AM4/AM5 mapeada com precisão."
+    },
+    {
+      "id": 2,
+      "descricao": "Detecção e comparação de versão instalada vs disponível",
+      "passou": true,
+      "detalhes": "Conversão exata do DriverVersion do Windows para numeração comercial NVIDIA e leitura do DisplayVersion no Registro para AMD."
+    },
+    {
+      "id": 3,
+      "descricao": "Catálogos e fontes oficiais seguras (URLs oficiais estritas para NVIDIA, AMD e Intel)",
+      "passou": true,
+      "detalhes": "Todas as URLs de download e redirecionamento apontam exclusivamente para domínios oficiais protegidos por HTTPS."
+    },
+    {
+      "id": 4,
+      "descricao": "Validação de assinatura digital e descarte seguro imediato de binários não confiáveis",
+      "passou": true,
+      "detalhes": "Verificação criptográfica via Authenticode com checagem de fabricante e deleção forçada de arquivos sem assinatura válida."
+    },
+    {
+      "id": 5,
+      "descricao": "Separação estrita de consulta somente leitura vs instalação executiva",
+      "passou": true,
+      "detalhes": "Switch $SomenteVerificar isola a camada de auditoria sem efetuar downloads, descompressão de arquivos ou chamadas de instaladores."
+    },
+    {
+      "id": 6,
+      "descricao": "Tolerância a ausência de internet e falhas de rede com registro transparente de status",
+      "passou": true,
+      "detalhes": "Erros de rede e APIs externas são capturados em try/catch e registrados honestamente no relatório sem falsificar sucesso."
+    },
+    {
+      "id": 7,
+      "descricao": "Verificação prévia de winget, fallback oficial e idempotência de runtimes",
+      "passou": true,
+      "detalhes": "Funções isWingetAvailable (disponível no host) e isPackageInstalled operando corretamente com detecção por código de saída."
+    },
+    {
+      "id": 8,
+      "descricao": "Salvaguarda de incolumidade e isolamento de ambiente (sem poluição de arquivos residuais)",
+      "passou": true,
+      "detalhes": "Nenhum resíduo ou instalador temporário persistido no disco do sistema."
+    }
+  ]
+}
