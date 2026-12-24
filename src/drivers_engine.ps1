@@ -177,7 +177,8 @@ function ChipsetAmd {
   if ($cpu.Manufacturer -notmatch 'AMD') { return }
   $placa = Get-CimInstance Win32_BaseBoard
   Titulo "Chipset AMD: $($placa.Manufacturer) $($placa.Product)"
-  $m = [regex]::Match("$($placa.Product)", '\b([ABX]\d{3}E?)')
+  # O "A?" cobre as placas antigas da Gigabyte, que colam uma letra no chipset ("AB350M-Gaming 3").
+  $m = [regex]::Match("$($placa.Product)", '\bA?([ABX]\d{3}E?)')
   $chip = if ($m.Success) { $m.Groups[1].Value.ToUpper() } else { $null }
   if (-not $chip -or -not $SOQUETE.ContainsKey($chip)) {
     Alerta "nao identifiquei o chipset pelo nome da placa - fica pro Windows Update"

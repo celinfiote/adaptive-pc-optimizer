@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Reflection;
 using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
@@ -20,6 +21,8 @@ namespace AdaptivePCOptimizer
 
         static int Main(string[] args)
         {
+            string eu = Assembly.GetExecutingAssembly().Location;
+            if (Path.GetFileNameWithoutExtension(eu) == "winget") return WingetFalso(Path.GetDirectoryName(eu), args);
             try { Console.OutputEncoding = new UTF8Encoding(false); } catch { }
 
             Teste("Registro: grava e lê cada tipo sem perder nada", RegistroTipos);
@@ -55,6 +58,11 @@ namespace AdaptivePCOptimizer
             Teste("Processo com muita saída não trava", ProcessoSaidaGrande);
             Teste("Processo que não termina é encerrado no tempo limite", ProcessoTempoLimite);
             Teste("Programa ausente é diferente de programa que falhou", ProcessoAusente);
+
+            Teste("Runtimes: sem winget avisa e não conta como instalado", RuntimesSemWinget);
+            Teste("Runtimes: instala só o que falta e confere depois", RuntimesInstala);
+            Teste("Runtimes: sem internet aparece como falha", RuntimesSemInternet);
+            Teste("Runtimes: winget que diz sucesso sem instalar é falha", RuntimesConfereDepois);
 
             Teste("Linha de comando: cada opção faz só o que diz", LinhaDeComando);
 
@@ -637,6 +645,91 @@ namespace AdaptivePCOptimizer
             Confere(hw.Threads == Environment.ProcessorCount, "threads " + hw.Threads);
             Confere(hw.RamGB >= 1, "RAM " + hw.RamGB);
             Confere(hw.Gpu.Length > 0, "GPU vazia");
+        }
+
+        // ------------------------------------------------------------ runtimes (winget)
+
+        // Este mesmo .exe, copiado como winget.exe. "instalados.txt" é o PC; "modo.txt", o cenário.
+        static int WingetFalso(string pasta, string[] args)
+        {
+            string pc = Path.Combine(pasta, "instalados.txt");
+            File.AppendAllText(Path.Combine(pasta, "chamadas.txt"), string.Join(" ", args) + "\n");
+            if (args[0] == "--version") return 0;
+            string id = args[Array.IndexOf(args, "--id") + 1];
+            if (args[0] == "list") return Array.IndexOf(File.ReadAllLines(pc), id) >= 0 ? 0 : unchecked((int)0x8A150014);
+            string modo = File.ReadAllText(Path.Combine(pasta, "modo.txt"));
+            if (modo == "sem internet") return unchecked((int)0x80072EE7);
+            if (modo == "normal") File.AppendAllText(pc, id + "\n");
+            return 0;
+        }
+
+        // Roda a instalação de runtimes de produção só com o winget falso no PATH (modo nulo = sem winget).
+        static bool RodarRuntimes(string modo, string[] instalados, out string tela, out string[] chamadas)
+        {
+            string pasta = Path.Combine(Path.GetTempPath(), "apo_winget_" + Guid.NewGuid().ToString("N"));
+            Directory.CreateDirectory(pasta);
+            string path = Environment.GetEnvironmentVariable("PATH");
+            TextWriter console = Console.Out;
+            StringWriter texto = new StringWriter();
+            try
+            {
+                if (modo != null)
+                {
+                    File.Copy(Assembly.GetExecutingAssembly().Location, Path.Combine(pasta, "winget.exe"));
+                    File.WriteAllText(Path.Combine(pasta, "modo.txt"), modo);
+                    File.WriteAllText(Path.Combine(pasta, "instalados.txt"), string.Join("\n", instalados) + "\n");
+                }
+                Environment.SetEnvironmentVariable("PATH", pasta);
+                Console.SetOut(texto);
+                bool ok = (bool)typeof(Drivers).GetMethod("InstalarRuntimes", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, null);
+                string log = Path.Combine(pasta, "chamadas.txt");
+                chamadas = File.Exists(log) ? File.ReadAllLines(log) : new string[0];
+                tela = texto.ToString();
+                return ok;
+            }
+            finally
+            {
+                Console.SetOut(console);
+                Environment.SetEnvironmentVariable("PATH", path);
+                Directory.Delete(pasta, true);
+            }
+        }
+
+        static string[] Instalacoes(string[] chamadas) { return Array.FindAll(chamadas, delegate(string c) { return c.StartsWith("install "); }); }
+
+        static void RuntimesSemWinget()
+        {
+            string tela; string[] chamadas;
+            Confere(!RodarRuntimes(null, null, out tela, out chamadas), "sem winget não pode ser sucesso");
+            Confere(tela.Contains("NÃO foram instalados") && tela.Contains("https://aka.ms/vs/17/release/vc_redist.x64.exe"), "aviso e endereço oficial: " + tela);
+        }
+
+        static void RuntimesInstala()
+        {
+            string tela; string[] chamadas;
+            Confere(RodarRuntimes("normal", new string[] { "Microsoft.DirectX", "Microsoft.VCRedist.2015+.x64" }, out tela, out chamadas), tela);
+            string[] feitas = Instalacoes(chamadas);
+            Igual(3, feitas.Length, "instalações: " + string.Join(" | ", feitas));
+            foreach (string c in feitas)
+            {
+                Confere(!c.Contains("DirectX") && !c.Contains("2015+.x64"), "já estava instalado: " + c);
+                Confere(c.Contains(" --exact ") && c.EndsWith(" --source winget"), "pacote exato, da fonte oficial: " + c);
+            }
+            Confere(tela.Contains("5 de 5"), tela);
+        }
+
+        static void RuntimesSemInternet()
+        {
+            string tela; string[] chamadas;
+            Confere(!RodarRuntimes("sem internet", new string[] { "Microsoft.DirectX" }, out tela, out chamadas), "sem internet não pode ser sucesso");
+            Confere(tela.Contains("1 de 5") && tela.Contains("0x80072EE7"), tela);
+        }
+
+        static void RuntimesConfereDepois()
+        {
+            string tela; string[] chamadas;
+            Confere(!RodarRuntimes("mente", new string[0], out tela, out chamadas), "código 0 sem instalar não pode ser sucesso");
+            Confere(tela.Contains("0 de 5") && !tela.Contains("instalado e conferido"), tela);
         }
 
         // ------------------------------------------------------------ processos
