@@ -1,0 +1,159 @@
+# Testes do motor de drivers (src\drivers_engine.ps1). As funcoes sao as de producao; so'
+# a borda e' simulada: internet, hardware (WMI), instaladores e Windows Update.
+# Nada e' baixado nem instalado. (ASCII de proposito: PowerShell 5.1)
+$ErrorActionPreference = 'Stop'
+$motor = Join-Path (Split-Path $PSScriptRoot) 'src\drivers_engine.ps1'
+$passaram = 0; $falhas = @()
+$tmp = Join-Path ([IO.Path]::GetTempPath()) ("apo_motor_" + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory $tmp | Out-Null
+
+function Teste($nome, [scriptblock]$corpo) {
+  # Escopo novo por teste: simulacoes e estado de um nao vazam para o outro.
+  try { & $corpo 6>$null; $script:passaram++; Write-Host "[ok]     $nome" }
+  catch { $script:falhas += $nome; Write-Host "[FALHOU] $nome`n         $($_.Exception.Message)" -ForegroundColor Red }
+}
+function Igual($esperado, $obtido, $oque) { if ("$esperado" -ne "$obtido") { throw "${oque}: esperado <$esperado>, obtido <$obtido>" } }
+function Confere($c, $m) { if (-not $c) { throw $m } }
+
+# Recortes do catalogo real da NVIDIA (dez/2026): as series 40 e 50 de desktop trazem
+# "NVIDIA" no nome, as demais nao; e ha' modelos repetidos em desktop e notebook.
+$CATALOGO = ([xml]@'
+<L><LookupValue ParentID="101"><Name>GeForce GTX 1050 Ti</Name><Value>825</Value></LookupValue>
+<LookupValue ParentID="102"><Name>GeForce GTX 1050 Ti</Name><Value>836</Value></LookupValue>
+<LookupValue ParentID="112"><Name>GeForce GTX 1650</Name><Value>897</Value></LookupValue>
+<LookupValue ParentID="115"><Name>GeForce GTX 1650</Name><Value>898</Value></LookupValue>
+<LookupValue ParentID="120"><Name>GeForce RTX 3060</Name><Value>942</Value></LookupValue>
+<LookupValue ParentID="120"><Name>GeForce RTX 3060 Ti</Name><Value>934</Value></LookupValue>
+<LookupValue ParentID="123"><Name>GeForce RTX 3060 Laptop GPU</Name><Value>940</Value></LookupValue>
+<LookupValue ParentID="127"><Name>NVIDIA GeForce RTX 4070</Name><Value>1015</Value></LookupValue>
+<LookupValue ParentID="133"><Name>NVIDIA GeForce RTX 5070 Laptop GPU</Name><Value>1077</Value></LookupValue></L>
+'@).L.LookupValue
+$SERIES = ([xml]@'
+<L><LookupValue><Name>GeForce 10 Series</Name><Value>101</Value></LookupValue>
+<LookupValue><Name>GeForce 10 Series (Notebooks)</Name><Value>102</Value></LookupValue>
+<LookupValue><Name>GeForce 16 Series</Name><Value>112</Value></LookupValue>
+<LookupValue><Name>GeForce GTX 16 Series (Notebooks)</Name><Value>115</Value></LookupValue></L>
+'@).L.LookupValue
+
+# Um PC com RTX 3060 e B550, com tudo desatualizado e a internet funcionando.
+function PrepararPc {
+  $script:baixados = @(); $script:instalados = @(); $script:ordem = @()
+  $script:gpuNome = 'NVIDIA GeForce RTX 3060'; $script:gpuVersao = '32.0.15.8205'; $script:codigoInstalador = 0
+  $script:assinaturaOk = $true; $script:updates = @()
+}
+$SIMULACAO = {
+  function Get-CimInstance($Classe) {
+    switch ($Classe) {
+      'Win32_VideoController' { [pscustomobject]@{ Name = $script:gpuNome; DriverVersion = $script:gpuVersao; PNPDeviceID = 'PCI\VEN_10DE&DEV_2504' } }
+      'Win32_Processor' { [pscustomobject]@{ Manufacturer = 'AuthenticAMD' } }
+      'Win32_BaseBoard' { [pscustomobject]@{ Manufacturer = 'MSI'; Product = 'B550M PRO-VDH WIFI (MS-7C95)' } }
+      'Win32_SystemEnclosure' { [pscustomobject]@{ ChassisTypes = @(3) } }
+    }
+  }
+  function Get-ItemProperty { }
+  function ListaNvidia($tipo) { if ($tipo -eq 2) { $SERIES } else { $CATALOGO } }
+  function Invoke-RestMethod { $script:ordem += 'nvidia'; [pscustomobject]@{ IDS = @([pscustomobject]@{ downloadInfo = [pscustomobject]@{ Version = '621.47'; ReleaseDateTime = 'dez'; DownloadURL = 'https://us.download.nvidia.com/Windows/621.47/x.exe'; DownloadURLFileSize = '900 MB' } }) } }
+  function Invoke-WebRequest { [pscustomobject]@{ Content = 'https://drivers.amd.com/drivers/AMD_Chipset_Software_8.08.12.551.exe https://drivers.amd.com/drivers/amd_chipset_software_8.11.26.148.exe' } }
+  function Baixar($url, $destino) { $script:baixados += $url; New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null; Set-Content $destino 'x' }
+  function AssinaturaConfere { $script:assinaturaOk }
+  function Achar7z { }
+  function Instalador($arquivo, $argumentos) { $script:instalados += [IO.Path]::GetFileName($arquivo); if ($arquivo -match 'x\.exe$' -and $script:codigoInstalador -eq 0) { $script:gpuVersao = '32.0.16.2147' }; $script:codigoInstalador }
+  function BuscarNoWindowsUpdate { $script:ordem += 'wu'; $script:updates }
+  function InstalarDoWindowsUpdate($lista) { $script:instalados += @($lista | ForEach-Object Title); foreach ($u in $lista) { [pscustomobject]@{ Titulo = $u.Title; Ok = $true } } }
+}
+function Resultado($item) { ($resumo | Where-Object Item -like $item | Select-Object -First 1).Resultado }
+
+Teste 'versao do Windows vira versao da NVIDIA' {
+  . $motor
+  Igual '616.64' (VersaoNvidia '32.0.16.1664') 'versao'
+  Igual '582.5' (VersaoNvidia '32.0.15.8205') 'versao'
+}
+Teste 'modelo e'' achado com ou sem "NVIDIA" no nome do catalogo' {
+  . $motor
+  Igual 942 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce RTX 3060' $false).Value 'RTX 3060'
+  Igual 1015 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce RTX 4070' $false).Value 'RTX 4070'
+  Igual 1077 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce RTX 5070 Laptop GPU' $true).Value 'RTX 5070 notebook'
+  Confere ($null -eq (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce RTX 9999' $false)) 'modelo inexistente nao pode virar outro'
+}
+Teste 'modelo repetido: notebook recebe o pacote de notebook' {
+  . $motor
+  Igual 897 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce GTX 1650' $false).Value 'desktop'
+  Igual 898 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce GTX 1650' $true).Value 'notebook'
+  Igual 836 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce GTX 1050 Ti' $true).Value 'notebook'
+}
+Teste 'assinatura: so'' passa arquivo integro do fabricante esperado' {
+  . $motor
+  $assinado = Join-Path $env:windir 'System32\WindowsPowerShell\v1.0\powershell.exe'
+  $a = Join-Path $tmp 'bom.exe'; Copy-Item $assinado $a
+  Confere (AssinaturaConfere $a 'Microsoft Corporation') 'arquivo assinado pela Microsoft deveria passar'
+  Confere (Test-Path $a) 'arquivo aprovado deve continuar no disco'
+  Confere (-not (AssinaturaConfere $a 'NVIDIA Corporation')) 'fabricante diferente deveria ser recusado'
+  Confere (-not (Test-Path $a)) 'arquivo recusado deve ser apagado'
+  $b = Join-Path $tmp 'adulterado.exe'; Copy-Item $assinado $b
+  $bytes = [IO.File]::ReadAllBytes($b); $bytes[2000] = $bytes[2000] -bxor 255; [IO.File]::WriteAllBytes($b, $bytes)
+  Confere (-not (AssinaturaConfere $b 'Microsoft Corporation')) 'arquivo adulterado deveria ser recusado'
+  $c = Join-Path $tmp 'sem.exe'; Set-Content $c 'MZ'
+  Confere (-not (AssinaturaConfere $c 'Microsoft Corporation')) 'arquivo sem assinatura deveria ser recusado'
+}
+Teste 'modo verificar mostra o que existe e nao baixa nem instala nada' {
+  . $motor -SomenteVerificar -Pasta (Join-Path $tmp 'v'); . $SIMULACAO; PrepararPc
+  $script:updates = @([pscustomobject]@{ Title = 'Realtek - Net'; DriverClass = 'Net' })
+  Principal
+  Igual 0 $baixados.Count 'downloads'; Igual 0 $instalados.Count 'instalacoes'; Igual 0 $codigo 'codigo'
+  Confere ((Resultado 'Driver NVIDIA*') -match 'disponivel') 'NVIDIA disponivel'
+  Confere ((Resultado 'Chipset AMD*') -match 'disponivel') 'chipset disponivel'
+  Confere ((Resultado 'Windows Update*') -match '1 disponivel') 'windows update disponivel'
+  Confere (-not (Test-Path (Join-Path $tmp 'v'))) 'nem a pasta de downloads deveria ser criada'
+}
+Teste 'instala o que falta e confere a versao depois' {
+  . $motor -Pasta (Join-Path $tmp 'i'); . $SIMULACAO; PrepararPc
+  Principal
+  Igual 'x.exe,amd_chipset_software_8.11.26.148.exe' ($instalados -join ',') 'instaladores'
+  Igual 'INSTALADO' (Resultado 'Driver NVIDIA*') 'NVIDIA'; Igual 'INSTALADO' (Resultado 'Chipset AMD*') 'chipset'
+  Igual 0 $codigo 'codigo'
+}
+Teste 'driver em dia nao e'' reinstalado' {
+  . $motor -Pasta (Join-Path $tmp 'd'); . $SIMULACAO; PrepararPc; $script:gpuVersao = '32.0.16.2147'
+  Principal
+  Confere ($instalados -notcontains 'x.exe') 'NVIDIA ja estava na melhor versao'
+}
+Teste 'assinatura invalida: nada e'' executado e o resultado avisa' {
+  . $motor -Pasta (Join-Path $tmp 'a'); . $SIMULACAO; PrepararPc; $script:assinaturaOk = $false
+  Principal
+  Igual 0 $instalados.Count 'instalacoes'
+  Confere ((Resultado 'Driver NVIDIA*') -match 'assinatura invalida') 'motivo'
+  Igual 3 $codigo 'codigo'
+}
+Teste 'sem internet: avisa, nao quebra e devolve codigo de incompleto' {
+  . $motor -Pasta (Join-Path $tmp 's'); . $SIMULACAO; PrepararPc
+  function ListaNvidia { throw 'sem rede' }; function Invoke-WebRequest { throw 'sem rede' }; function BuscarNoWindowsUpdate { throw 'sem rede' }
+  Principal
+  Igual 0 $instalados.Count 'instalacoes'; Igual 3 $resumo.Count 'itens no resumo'; Igual 3 $codigo 'codigo'
+}
+Teste 'placa NVIDIA sem driver (PC formatado): Windows Update primeiro, NVIDIA depois' {
+  . $motor -Pasta (Join-Path $tmp 'f'); . $SIMULACAO; PrepararPc; $script:gpuNome = 'Microsoft Basic Display Adapter'
+  $script:updates = @([pscustomobject]@{ Title = 'NVIDIA - Display - 31.0.15'; DriverClass = 'Display' })
+  function InstalarDoWindowsUpdate($lista) { $script:instalados += $lista[0].Title; $script:gpuNome = 'NVIDIA GeForce RTX 3060'; [pscustomobject]@{ Titulo = $lista[0].Title; Ok = $true } }
+  Principal
+  Igual 'wu,nvidia' ($ordem -join ',') 'ordem'
+  Confere ($instalados -contains 'NVIDIA - Display - 31.0.15') 'driver basico pelo Windows Update'
+  Confere ($instalados -contains 'x.exe') 'driver oficial em seguida'
+}
+Teste 'Windows Update nao troca o driver NVIDIA nem instala firmware' {
+  . $motor -Pasta (Join-Path $tmp 'w'); . $SIMULACAO; PrepararPc
+  $script:updates = @([pscustomobject]@{ Title = 'NVIDIA - Display - 31.0.15'; DriverClass = 'Display' },
+    [pscustomobject]@{ Title = 'MSI - Firmware - 1.2'; DriverClass = 'Firmware' }, [pscustomobject]@{ Title = 'Realtek - Net'; DriverClass = 'Net' })
+  Principal
+  Confere ($instalados -contains 'Realtek - Net') 'rede deveria ser instalada'
+  Confere (-not ($instalados -match 'NVIDIA - Display|Firmware')) 'NVIDIA antigo e firmware deveriam ficar de fora'
+}
+Teste 'instalador que pede reinicio (3010) conta como instalado' {
+  . $motor -Pasta (Join-Path $tmp 'r'); . $SIMULACAO; PrepararPc; $script:gpuVersao = '32.0.16.2147'; $script:codigoInstalador = 3010
+  Principal
+  Igual 'INSTALADO' (Resultado 'Chipset AMD*') 'chipset'; Confere $precisaReiniciar 'reinicio'
+}
+
+Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
+Write-Host "`nRESULTADO: $passaram passaram, $($falhas.Count) falharam"
+if ($falhas) { exit 1 }
+exit 0

@@ -1,173 +1,133 @@
-# ⚡ Adaptive PC Optimizer
+# Adaptive PC Optimizer
 
-> **Otimizador de Desempenho, Baixa Latência e Central Pós-Formatação de Drivers para Windows 10 & 11.**
-> Um único `.exe`, sem instalação, sem dependências externas — dê 2 cliques e pronto.
-> Criado para **gamers competitivos**, **desenvolvedores de jogos** (Godot/Unity/Unreal) e
-> **workloads multi-agentes de IA** (Orca/Antigravity) que precisam do PC respondendo rápido
-> em tudo ao mesmo tempo.
+> Otimizador **reversível** do Windows 10 e 11, com central de drivers e runtimes oficiais para
+> depois de formatar. Um único `.exe`, sem instalação e sem dependências.
 
 [![Licença: MIT](https://img.shields.io/badge/Licença-MIT-green.svg)](LICENSE)
-[![Windows 10 & 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6.svg)](#)
+[![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6.svg)](#)
 
----
+## Como usar
 
-## O que é
-
-Um programa de linha de comando com menu interativo que ajusta o Windows pra baixa latência
-(jogos, edição de código, múltiplos agentes de IA rodando ao mesmo tempo) e resolve o
-pós-formatação (drivers e runtimes essenciais) — tudo com um **Ponto de Restauração do
-Windows** e um diário de cada valor alterado criados automaticamente antes de qualquer mudança.
+1. Baixe o [`AdaptivePCOptimizer.exe`](AdaptivePCOptimizer.exe) e coloque numa pasta sua (ele cria
+   ali a pasta `backups\`, que permite desfazer).
+2. Dê dois cliques e aceite o pedido de Administrador.
+3. Escolha uma opção:
 
 ```
 ┌──────────────────────────────────────────────────────────────┐
-│                      MENU DE OPÇÕES                          │
+│                        MENU DE OPÇÕES                        │
 ├──────────────────────────────────────────────────────────────┤
-│  [1] ⚡ OTIMIZAR MEU PC (Adaptive PC Optimizer)               │
-│  [2] 🔄 FORMATEI MEU PC AGORA (Instalar Drivers e Runtimes)  │
-│  [3] 📊 VERIFICAR HARDWARE & STATUS DE LATÊNCIA              │
-│  [4] 🛡️ DESFAZER OTIMIZAÇÃO (RESTAURAR VALORES ORIGINAIS)    │
-│  [5] 🔎 VERIFICAR SE HÁ DRIVERS NOVOS (sem instalar)         │
-│  [0] ❌ SAIR                                                  │
+│  [1] OTIMIZAR MEU PC                                         │
+│  [2] FORMATEI MEU PC AGORA (instalar drivers e runtimes)     │
+│  [3] VERIFICAR HARDWARE E AJUSTES ATIVOS                     │
+│  [4] DESFAZER OTIMIZAÇÃO (restaurar valores originais)       │
+│  [5] VERIFICAR SE HÁ DRIVERS NOVOS (sem instalar)            │
+│  [0] SAIR                                                    │
 └──────────────────────────────────────────────────────────────┘
 ```
 
-### Filosofia: nunca mentir sobre o que foi feito
+> O `.exe` **não tem assinatura digital** (o certificado é pago). Em outro PC o SmartScreen avisa
+> "O Windows protegeu seu PC": clique em **Mais informações → Executar assim mesmo**. Alguns
+> antivírus também desconfiam de um programa pequeno, sem assinatura, que pede Administrador.
 
-Toda ação do programa reporta o resultado **real**, verificado no próprio sistema — nunca uma
-mensagem de sucesso genérica independente do que aconteceu de fato:
-- **[3] Status** lê o valor atual no Registro pra cada ajuste, não uma lista fixa que sempre diz "ativado".
-- **[2] Drivers/Runtimes** compara a versão instalada de cada driver com a melhor versão oficial
-  e só instala o que está desatualizado; confere a versão ativa depois de instalar. Runtimes: checa
-  com `winget list --exact` antes — nunca reinstala por cima do que já existe.
-- Se uma ferramenta necessária (ex.: `winget`) não está disponível na máquina, o programa avisa
-  isso explicitamente com instrução de como resolver, em vez de fingir que funcionou.
-- **[1] Otimizar** conta cada escrita de Registro que de fato funcionou e lista as que falharam —
-  não imprime "sucesso" fixo.
+## O princípio: nunca mentir sobre o que foi feito
 
----
+- Cada ajuste é gravado e **lido de volta**. Só conta como aplicado o que está mesmo lá; o que
+  falhou aparece como falha.
+- O status lê o Windows na hora e usa a **mesma lista** da otimização.
+- Só entra na lista um valor que algum componente do Windows realmente lê, e um teste confere isso.
+- O programa não promete ganho de FPS nem de ping: isso depende do PC e do jogo, e não foi medido.
 
-## [1] ⚡ Otimizar Meu PC
+## [1] Otimizar meu PC
 
-Aplica um conjunto de ajustes não-destrutivos, calibrados pra combinação exata de processador,
-placa de vídeo, RAM e build do Windows detectados na hora:
+Antes de mudar qualquer coisa, cria um **Ponto de Restauração** do Windows e um **diário** com o
+valor original de tudo que vai alterar. Se o Windows não criar o ponto, o programa pergunta se deve
+continuar. Se o diário não puder ser gravado, nada é alterado. (Para criar o ponto, a Proteção do Sistema
+é ligada no disco do Windows, se estiver desligada, e continua ligada.)
 
 | Área | O que muda |
 |---|---|
-| **CPU & Threads** | `Win32PrioritySeparation = 0x26` (quantum curto e variável, 3:1 foreground boost — em qualquer CPU) e `MMCSS` com 90% realtime / 10% background — jogo/IDE respondem rápido sem travar processos de fundo (ex.: agentes de IA rodando). |
-| **GPU & DirectX** | Ativa **HAGS** *(Hardware Accelerated GPU Scheduling, quando a GPU suporta)*, fila de baixa latência `MaxFrameLatency = 1` e amplia o cache de shaders — reduz microtravamentos (*stutters*). |
-| **Periféricos** | Mouse em **Raw Input 1:1** *(sem aceleração do Windows)*, teclado com repetição instantânea. |
-| **Armazenamento & RAM** | Cache NTFS nível 2 *(leitura mais rápida de milhares de arquivos — código, assets)* e retenção de drivers do kernel na RAM física (só em máquinas com 16GB+). |
-| **Rede** | `TCPNoDelay` e `TcpAckFrequency = 1` *(desativa o Algoritmo de Nagle — menor ping, resposta imediata de chamadas de API)*. |
-| **Híbrido Dev + Jogo** | Prioridade alta pro Godot Engine e desativa a gravação passiva do GameDVR *(libera 5-10% de GPU)*. |
+| CPU | `Win32PrioritySeparation = 0x26`: fatias curtas de CPU e prioridade 3:1 para o programa em primeiro plano. MMCSS sem limite de pacotes de rede, com 10% de reserva para tarefas de fundo (o padrão é 20%) e perfil *Games* em categoria alta |
+| Placa de vídeo | Liga o **HAGS** (agendamento de GPU por hardware), se o driver informar suporte |
+| Mouse e teclado | Mouse sem aceleração, ponteiro na velocidade neutra (6/11), repetição do teclado no máximo |
+| Disco e memória | Mais memória para o cache de metadados do NTFS, sem gravar data de último acesso. Com 16 GB ou mais, kernel e drivers ficam sempre na RAM |
+| Rede | Confirmação imediata de pacotes TCP em cada interface; RSS ligado, *auto-tuning* normal, *timestamps* e ECN desligados |
+| Jogos e desenvolvimento | Prioridade alta para os executáveis do **Godot** encontrados no PC. Gravação de jogos do Windows desligada |
 
-## [2] 🔄 Formatei Meu PC Agora (Central de Drivers & Runtimes)
+Vale saber: a política que desliga a gravação de jogos também impede gravar com a Xbox Game Bar
+(`Win+Alt+R`). Se você usa esse recurso, a opção [4] devolve.
 
-Pensada pra logo depois de uma instalação limpa do Windows:
+Rodar de novo só altera o que mudou desde a última vez. Reinicie o PC para tudo valer.
 
-1. **Varredura PnP**: identifica barramentos/componentes sem driver instalado.
-2. **Drivers — a melhor versão para o hardware, instalada sozinha** (estilo Driver Booster, mas
-   só de fonte oficial). Motor em `src/drivers_engine.ps1`, embutido no `.exe`:
-   - **Placa NVIDIA**: consulta o catálogo oficial da NVIDIA pelo modelo exato e pega o driver
-     **Game Ready WHQL** mais recente **que suporta aquele modelo** — "melhor" não é "mais novo
-     do mundo": uma RTX 3060 recebe o ramo atual (ex.: 617.x), uma GTX 1050 Ti recebe o último
-     ramo que ainda a suporta (ex.: 582.x). Instalação silenciosa, com NVIDIA App/ShadowPlay.
-   - **Chipset AMD** (Ryzen em placas A320…X870E): lê a página oficial da AMD do chipset da
-     placa-mãe e instala o AMD Chipset Software mais recente.
-   - **Todo o resto** (rede, Wi-Fi, Bluetooth, áudio, vídeo integrado, chipset Intel): catálogo
-     de drivers do **Windows Update**, assinados pela Microsoft — sem deixar o Windows Update
-     trocar o driver da NVIDIA por um mais antigo.
-   - **Segurança**: nada é executado sem **assinatura digital válida do fabricante esperado**
-     (NVIDIA Corporation / Advanced Micro Devices); arquivo com assinatura errada é apagado.
-     Só instala o que está desatualizado, e confere a versão ativa depois.
-   - Sem internet ou com o site do fabricante fora do ar: avisa e abre as páginas oficiais.
-3. **Runtimes essenciais** (Microsoft Visual C++ 2015-2022 x64/x86, DirectX End-User Runtime,
-   .NET Desktop Runtime 8): instalados silenciosamente via `winget`, **só depois de
-   confirmar que cada um ainda não está presente** — zero reinstalação desnecessária, zero
-   conflito. Se o `winget` não estiver disponível na máquina (acontece às vezes logo após
-   formatar), o programa avisa isso claramente em vez de fingir sucesso, e indica como instalar
-   o "App Installer" pela Microsoft Store pra resolver.
+## [4] Desfazer otimização
 
-## [5] 🔎 Verificar se há drivers novos
+Devolve cada valor ao que era: restaura os antigos, **apaga** os que não existiam e remove as chaves
+criadas, inclusive nos ajustes de rede. Se você otimizou várias vezes, volta ao estado de antes da
+**primeira**. Se algo falhar, o diário continua disponível para tentar de novo.
 
-Mesmo motor da opção [2] em modo só-leitura: mostra, para cada driver, a versão instalada e a
-melhor versão oficial disponível — sem baixar nem instalar nada.
+- Os diários ficam em `backups\journal_*.txt` e, depois de desfeitos, viram `restaurado_*.txt`.
+- Um diário de outro computador, incompleto ou adulterado é recusado inteiro.
+- Diários da versão 1.0 continuam funcionando.
 
-## [3] 📊 Verificar Hardware & Status de Latência
+**Se o programa não abrir ou o Windows ficar instável:** tecla Windows → digite `rstrui` → Enter → escolha o
+ponto "Adaptive PC Optimizer". Se o Windows não iniciar, a mesma opção está em *Solução de Problemas →
+Opções avançadas → Restauração do Sistema*, na tela azul de recuperação.
 
-Mostra o hardware detectado agora (CPU, GPU, RAM, build do Windows) e lê, ao vivo, o valor atual
-de cada ajuste que a opção [1] configura — útil pra confirmar se os ajustes já foram aplicados
-antes, sem precisar rodar [1] de novo só pra saber.
+## [2] Formatei meu PC agora
 
-## [4] 🛡️ Desfazer Otimização
+1. **NVIDIA**: consulta o catálogo oficial pelo modelo exato (e se é notebook) e instala o *Game Ready
+   WHQL* mais recente **que suporta aquela placa**. Num PC recém-formatado, em que a placa ainda não
+   tem nome, o Windows Update instala antes o driver básico que a identifica.
+2. **Chipset AMD** (placas A320 a X870E): instalador oficial da página da AMD.
+3. **Todo o resto**: catálogo do Windows Update, sem trocar o driver da NVIDIA por um mais antigo.
+   Atualizações de **firmware/BIOS são ignoradas** de propósito; instale pelo Windows Update, se quiser.
+4. **Runtimes**, pelo `winget`: Visual C++ (x64 e x86), DirectX, .NET Desktop 8 e 10. Só instala o que falta
+   e confere depois.
 
-Antes de alterar qualquer coisa, a opção [1] cria duas redes de segurança:
+Nada baixado é executado sem **assinatura digital válida do fabricante**; o arquivo recusado é apagado. Se
+alguma fonte não responder, o programa avisa e abre as páginas oficiais.
 
-1. **Ponto de Restauração do Windows** ("Adaptive PC Optimizer") — reversão completa e oficial,
-   incluindo os ajustes de rede via `netsh`. Se o Windows não permitir criar o ponto (Proteção do
-   Sistema bloqueada por política, falta de espaço), o programa avisa e **pergunta** se deve
-   continuar — nunca segue calado.
-2. **Diário por valor** (`backups/journal_*.txt`) — o estado original de **cada** valor alterado,
-   inclusive "não existia". A opção [4] usa esse diário pra desfazer exatamente o que foi mudado:
-   devolve os valores antigos e **apaga** os que foram criados pela otimização.
+A opção **[5]** faz a mesma consulta sem baixar nem instalar nada.
 
-O diário é amarrado ao nome do computador em que foi criado: um diário de outra máquina (por
-exemplo, a pasta copiada de outro PC) é recusado. Diários em formato antigo, sem identificação de
-origem, também são recusados — nesse caso use o Ponto de Restauração.
-
-Ao final, a opção [4] oferece abrir a **Restauração do Sistema** pra reversão 100% completa.
-
----
-
-## Motor
-
-O `.exe` é **standalone de verdade** e usa **sempre** o motor nativo em C# (`src/Program.cs`),
-sem depender de nada além do que o Windows já traz (`reg`, `netsh`, `pnputil`, PowerShell).
-O core de otimização não usa `winget` — ele só entra na opção [2], que detecta a ausência dele e
-avisa em vez de travar.
-
-A implementação em JavaScript (`index.js` + `src/*.js`) continua no repositório só pra
-desenvolvimento (`npm run optimize` etc.). Ela **não** tem o Ponto de Restauração nem o diário
-por valor — a restauração dela é parcial. Pra uso real, use o `.exe`.
-
-### Compilar o .exe
+## Linha de comando
 
 ```
-C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe /nologo /codepage:65001 /optimize+ /target:exe "/resource:src\drivers_engine.ps1,drivers_engine.ps1" /out:AdaptivePCOptimizer.exe src\Program.cs src\AssemblyInfo.cs
+AdaptivePCOptimizer.exe --apply           otimiza            (ou optimize.bat)
+AdaptivePCOptimizer.exe --restore         desfaz             (ou restore.bat)
+AdaptivePCOptimizer.exe --status          estado de cada ajuste     (não pede Administrador)
+AdaptivePCOptimizer.exe --check-drivers   há drivers novos?         (não pede Administrador)
+AdaptivePCOptimizer.exe --drivers         instala drivers e runtimes
+AdaptivePCOptimizer.exe --help            todas as opções
 ```
-(`/codepage:65001` é obrigatório: o fonte é UTF-8 sem BOM. O `/resource` embute o motor de
-drivers — sem ele, a opção [2] volta ao modo manual de abrir as páginas oficiais.
-`src\AssemblyInfo.cs` é obrigatório também: sem ele o `.exe` sai com `FileVersion 0.0.0.0` e
-sem Produto/Empresa, e o prompt do UAC passa a dizer **"Editor: Desconhecido"** — o que parece
-malware pra quem recebe o programa de outra pessoa.)
 
-> ⚠️ O `.exe` **não é assinado digitalmente** (assinatura exige certificado pago). Na primeira
-> execução em outro PC, o SmartScreen mostra "O Windows protegeu seu PC" — é preciso clicar em
-> **Mais informações → Executar assim mesmo**. Antivírus mais agressivos podem pedir liberação
-> manual: um executável pequeno, não assinado, que pede Administrador e escreve no Registro é
-> exatamente o perfil que a heurística deles marca.
+Códigos de saída: `0` feito, `1` falhou ou ficou incompleto, `2` uso incorreto, `3` cancelado.
 
----
+## Desenvolvimento
 
-## 🚀 Como Usar
+Só é preciso o que já vem no Windows (compilador C# do .NET Framework 4 e PowerShell 5.1). O Node.js é
+opcional e serve de atalho.
 
-1. Baixe o [`AdaptivePCOptimizer.exe`](AdaptivePCOptimizer.exe). Pra instalar no PC de outra pessoa,
-   **copie só o `.exe`** — ele cria a própria pasta `backups/` na primeira execução.
-2. Dê 2 cliques nele. O Windows vai pedir permissão de Administrador (UAC) — aceite, é
-   necessário pra alterar o Registro e o Windows Update.
-3. Escolha uma opção no menu (`1`–`5`) ou `0` pra sair.
-
-Também dá pra rodar direto por linha de comando ou script:
 ```
-AdaptivePCOptimizer.exe --apply      (equivalente à opção 1)
-AdaptivePCOptimizer.exe --drivers    (equivalente à opção 2)
-AdaptivePCOptimizer.exe --status     (equivalente à opção 3)
-AdaptivePCOptimizer.exe --restore    (equivalente à opção 4)
-AdaptivePCOptimizer.exe --check-drivers  (equivalente à opção 5)
+npm run build     ou   powershell -ExecutionPolicy Bypass -File scripts\compilar.ps1
+npm test          ou   powershell -ExecutionPolicy Bypass -File tests\testar.ps1
 ```
-Ou pelos atalhos prontos: [`optimize.bat`](optimize.bat) e [`restore.bat`](restore.bat).
 
----
+| Arquivo | Responsabilidade |
+|---|---|
+| `src\Ajustes.cs` | A lista de ajustes: valor, alvo e quem o lê no Windows |
+| `src\Otimizador.cs`, `src\Diario.cs` | Aplicar e desfazer; diário em disco |
+| `src\Registro.cs`, `src\Rede.cs` | Acesso ao Registro e aos parâmetros TCP |
+| `src\Hardware.cs` | CPU, GPU, HAGS, RAM instalada, busca do Godot |
+| `src\Drivers.cs`, `src\drivers_engine.ps1` | Drivers e runtimes (o `.ps1` vai embutido no `.exe`) |
+| `src\Program.cs`, `src\Opcoes.cs` | Menu, textos e linha de comando |
 
-## 📄 Licença
+Os testes usam uma área descartável do Registro e **não alteram** o seu Windows. O ciclo completo no
+Registro e na rede de verdade (`tests\e2e.ps1`) só roda na máquina descartável do GitHub Actions. O `.exe`
+guarda a impressão digital do fonte (`--version`), e os testes acusam se ele estiver desatualizado:
+depois de mexer em `src\`, rode `npm run build` antes de publicar.
 
-Distribuído sob licença **MIT** — gratuito e livre para uso pessoal e comercial em qualquer computador.
+O histórico de versões está em [CHANGELOG.md](CHANGELOG.md).
+
+## Licença
+
+[MIT](LICENSE): gratuito para uso pessoal e comercial.
