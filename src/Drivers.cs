@@ -79,10 +79,12 @@ namespace AdaptivePCOptimizer
                 ? "  ✅ Dispositivos conferidos." : "  ⚠️ O Windows não concluiu a busca de dispositivos.");
 
             Console.WriteLine("\n[2/3] Drivers: fonte oficial, com a assinatura do fabricante conferida antes de instalar");
-            bool driversOk = RodarMotor(false) == 0;
-            if (!driversOk)
+            int motor = RodarMotor(false);
+            bool driversOk = motor == 0;
+            // Com código 3, o motor já explicou o que faltou e abriu a página certa.
+            if (motor != 0 && motor != 3)
             {
-                Console.WriteLine("\n  ⚠️ Parte dos drivers não pôde ser resolvida automaticamente (detalhes acima).");
+                Console.WriteLine("\n  ⚠️ O motor de drivers não terminou (código " + motor + ").");
                 Console.WriteLine("     Abrindo as páginas oficiais para completar à mão:");
                 Abrir(PaginaDoFabricante(hw.FabricanteGpu));
                 Abrir("ms-settings:windowsupdate-optionalupdates");
