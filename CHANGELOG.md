@@ -1,5 +1,16 @@
 # Histórico de versões
 
+## 1.1.2 (24/12/2026)
+
+### Corrigido
+- **Placas Gigabyte antigas** (`AB350M-Gaming 3`, `AX370-Gaming K5` e parecidas) não tinham o chipset AMD
+  reconhecido e ficavam só com o driver do Windows Update.
+
+### Testes
+- A instalação dos runtimes agora é testada: sem `winget`, sem internet, só o que falta e conferência depois.
+- A conferência de assinatura agora é testada com arquivo adulterado que mantém o nome do fabricante e com
+  certificado falso em nome da NVIDIA. O teste anterior não acusaria se o programa ignorasse a validade da assinatura.
+
 ## 1.1.1 (24/12/2026)
 
 ### Corrigido

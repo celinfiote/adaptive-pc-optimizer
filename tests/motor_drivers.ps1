@@ -40,6 +40,7 @@ function PrepararPc {
   $script:baixados = @(); $script:instalados = @(); $script:ordem = @()
   $script:gpuNome = 'NVIDIA GeForce RTX 3060'; $script:gpuVersao = '32.0.15.8205'; $script:codigoInstalador = 0
   $script:assinaturaOk = $true; $script:updates = @(); $script:paginasAbertas = @()
+  $script:placaMae = 'B550M PRO-VDH WIFI (MS-7C95)'
   $script:chipset = '8.8.12.551'; $script:chipsetDepois = '8.11.26.148'
 }
 $SIMULACAO = {
@@ -47,7 +48,7 @@ $SIMULACAO = {
     switch ($Classe) {
       'Win32_VideoController' { [pscustomobject]@{ Name = $script:gpuNome; DriverVersion = $script:gpuVersao; PNPDeviceID = 'PCI\VEN_10DE&DEV_2504' } }
       'Win32_Processor' { [pscustomobject]@{ Manufacturer = 'AuthenticAMD' } }
-      'Win32_BaseBoard' { [pscustomobject]@{ Manufacturer = 'MSI'; Product = 'B550M PRO-VDH WIFI (MS-7C95)' } }
+      'Win32_BaseBoard' { [pscustomobject]@{ Manufacturer = 'MSI'; Product = $script:placaMae } }
       'Win32_SystemEnclosure' { [pscustomobject]@{ ChassisTypes = @(3) } }
     }
   }
@@ -91,11 +92,28 @@ Teste 'assinatura: so'' passa arquivo integro do fabricante esperado' {
   Confere (Test-Path $a) 'arquivo aprovado deve continuar no disco'
   Confere (-not (AssinaturaConfere $a 'NVIDIA Corporation')) 'fabricante diferente deveria ser recusado'
   Confere (-not (Test-Path $a)) 'arquivo recusado deve ser apagado'
-  $b = Join-Path $tmp 'adulterado.exe'; Copy-Item $assinado $b
+  # O csc.exe leva a assinatura dentro dele: adulterado, continua mostrando o assinante, e so' o
+  # status denuncia. (O powershell.exe, assinado por catalogo, perderia o assinante.)
+  $b = Join-Path $tmp 'adulterado.exe'; Copy-Item (Join-Path $env:windir 'Microsoft.NET\Framework64\v4.0.30319\csc.exe') $b
   $bytes = [IO.File]::ReadAllBytes($b); $bytes[2000] = $bytes[2000] -bxor 255; [IO.File]::WriteAllBytes($b, $bytes)
+  Confere ((Get-AuthenticodeSignature $b).SignerCertificate.Subject -match 'Microsoft Corporation') 'o adulterado deveria manter o assinante'
   Confere (-not (AssinaturaConfere $b 'Microsoft Corporation')) 'arquivo adulterado deveria ser recusado'
   $c = Join-Path $tmp 'sem.exe'; Set-Content $c 'MZ'
   Confere (-not (AssinaturaConfere $c 'Microsoft Corporation')) 'arquivo sem assinatura deveria ser recusado'
+}
+Teste 'assinatura: certificado falso com o nome da NVIDIA e'' recusado' {
+  . $motor
+  # Certificado feito aqui, so' na memoria: nada entra no repositorio de certificados do Windows.
+  $rsa = [Security.Cryptography.RSA]::Create(2048)
+  $pedido = New-Object Security.Cryptography.X509Certificates.CertificateRequest('CN=NVIDIA Corporation, O=NVIDIA Corporation', $rsa,
+    [Security.Cryptography.HashAlgorithmName]::SHA256, [Security.Cryptography.RSASignaturePadding]::Pkcs1)
+  $uso = New-Object Security.Cryptography.OidCollection; [void]$uso.Add((New-Object Security.Cryptography.Oid '1.3.6.1.5.5.7.3.3'))
+  $pedido.CertificateExtensions.Add((New-Object Security.Cryptography.X509Certificates.X509EnhancedKeyUsageExtension($uso, $false)))
+  $f = Join-Path $tmp 'falso.exe'; Copy-Item (Join-Path (Split-Path $PSScriptRoot) 'AdaptivePCOptimizer.exe') $f
+  [void](Set-AuthenticodeSignature $f $pedido.CreateSelfSigned([DateTimeOffset]::Now.AddDays(-1), [DateTimeOffset]::Now.AddDays(1)) -HashAlgorithm SHA256)
+  Confere ((Get-AuthenticodeSignature $f).SignerCertificate.Subject -match 'NVIDIA Corporation') 'a imitacao deveria ter o nome da NVIDIA'
+  Confere (-not (AssinaturaConfere $f 'NVIDIA Corporation')) 'certificado sem cadeia confiavel deveria ser recusado'
+  Confere (-not (Test-Path $f)) 'arquivo recusado deve ser apagado'
 }
 Teste 'modo verificar mostra o que existe e nao baixa nem instala nada' {
   . $motor -SomenteVerificar -Pasta (Join-Path $tmp 'v'); . $SIMULACAO; PrepararPc
@@ -183,6 +201,15 @@ Teste 'chipset AMD que nao mudou de versao e'' falha, e so'' a pagina da AMD e''
   Principal
   Confere ((Resultado 'Chipset AMD*') -match 'nao instalou') "resultado: $(Resultado 'Chipset AMD*')"; Igual 3 $codigo 'codigo'
   Igual 1 $paginasAbertas.Count 'paginas abertas'; Confere ($paginasAbertas[0] -match 'amd\.com.*b550') "pagina: $paginasAbertas"
+}
+
+Teste 'chipset reconhecido pelo nome da placa; o que a AMD nao cobre fica pro Windows Update' {
+  . $motor -SomenteVerificar -Pasta (Join-Path $tmp 'p'); . $SIMULACAO; PrepararPc
+  function Invoke-WebRequest($Uri) { $script:pagina = $Uri; [pscustomobject]@{ Content = 'https://drivers.amd.com/drivers/amd_chipset_software_8.11.26.148.exe' } }
+  $casos = [ordered]@{ 'ROG STRIX B550-F GAMING' = 'am4/b550'; 'B650E AORUS MASTER' = 'am5/b650e'; 'PRIME A520M-K' = 'am4/a520'
+    'AB350M-Gaming 3-CF' = 'am4/b350'; 'AX370-Gaming K5' = 'am4/x370' }   # Gigabyte antiga: "A" colado no chipset
+  foreach ($nome in $casos.Keys) { $script:placaMae = $nome; $script:pagina = ''; ChipsetAmd; Confere ($pagina -match "/$($casos[$nome])\.html$") "${nome}: <$pagina>" }
+  foreach ($nome in 'PRIME X399-A', 'LNVNB161216') { $script:placaMae = $nome; $script:pagina = ''; ChipsetAmd; Igual '' $pagina $nome }
 }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
