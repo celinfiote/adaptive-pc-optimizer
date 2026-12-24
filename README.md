@@ -86,7 +86,7 @@ Opções avançadas → Restauração do Sistema*, na tela azul de recuperação
    e confere depois.
 
 Nada baixado é executado sem **assinatura digital válida do fabricante**; o arquivo recusado é apagado. Se
-alguma fonte não responder, o programa avisa e abre as páginas oficiais.
+alguma fonte não responder ou algo não instalar, o programa avisa e abre a página oficial do que faltou.
 
 A opção **[5]** faz a mesma consulta sem baixar nem instalar nada.
 

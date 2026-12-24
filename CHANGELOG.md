@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.1.1 (24/12/2026)
+
+### Corrigido
+- **Chipset AMD instalado aparecia como falha:** o instalador atual da AMD devolve um código que ela não documenta.
+  Agora vale a versão que ficou instalada. O contrário também foi corrigido: se a versão não mudar, não aparece
+  mais "instalado".
+- Quando algo ficava pendente, abria sempre a página do fabricante da placa de vídeo. Agora abre só a página
+  oficial do que faltou.
+
 ## 1.1.0 (24/12/2026)
 
 ### Corrigido

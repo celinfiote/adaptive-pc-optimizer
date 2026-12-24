@@ -39,7 +39,8 @@ $SERIES = ([xml]@'
 function PrepararPc {
   $script:baixados = @(); $script:instalados = @(); $script:ordem = @()
   $script:gpuNome = 'NVIDIA GeForce RTX 3060'; $script:gpuVersao = '32.0.15.8205'; $script:codigoInstalador = 0
-  $script:assinaturaOk = $true; $script:updates = @()
+  $script:assinaturaOk = $true; $script:updates = @(); $script:paginasAbertas = @()
+  $script:chipset = '8.8.12.551'; $script:chipsetDepois = '8.11.26.148'
 }
 $SIMULACAO = {
   function Get-CimInstance($Classe) {
@@ -50,14 +51,15 @@ $SIMULACAO = {
       'Win32_SystemEnclosure' { [pscustomobject]@{ ChassisTypes = @(3) } }
     }
   }
-  function Get-ItemProperty { }
+  function Get-ItemProperty { [pscustomobject]@{ DisplayName = 'AMD Chipset Software'; DisplayVersion = $script:chipset } }
+  function AbrirPagina($endereco) { $script:paginasAbertas += $endereco }
   function ListaNvidia($tipo) { if ($tipo -eq 2) { $SERIES } else { $CATALOGO } }
   function Invoke-RestMethod { $script:ordem += 'nvidia'; [pscustomobject]@{ IDS = @([pscustomobject]@{ downloadInfo = [pscustomobject]@{ Version = '621.47'; ReleaseDateTime = 'dez'; DownloadURL = 'https://us.download.nvidia.com/Windows/621.47/x.exe'; DownloadURLFileSize = '900 MB' } }) } }
   function Invoke-WebRequest { [pscustomobject]@{ Content = 'https://drivers.amd.com/drivers/AMD_Chipset_Software_8.08.12.551.exe https://drivers.amd.com/drivers/amd_chipset_software_8.11.26.148.exe' } }
   function Baixar($url, $destino) { $script:baixados += $url; New-Item -ItemType Directory -Force (Split-Path $destino) | Out-Null; Set-Content $destino 'x' }
   function AssinaturaConfere { $script:assinaturaOk }
   function Achar7z { }
-  function Instalador($arquivo, $argumentos) { $script:instalados += [IO.Path]::GetFileName($arquivo); if ($arquivo -match 'x\.exe$' -and $script:codigoInstalador -eq 0) { $script:gpuVersao = '32.0.16.2147' }; $script:codigoInstalador }
+  function Instalador($arquivo, $argumentos) { $script:instalados += [IO.Path]::GetFileName($arquivo); if ($arquivo -match 'x\.exe$' -and $script:codigoInstalador -eq 0) { $script:gpuVersao = '32.0.16.2147' }; if ($arquivo -match 'chipset') { $script:chipset = $script:chipsetDepois }; $script:codigoInstalador }
   function BuscarNoWindowsUpdate { $script:ordem += 'wu'; $script:updates }
   function InstalarDoWindowsUpdate($lista) { $script:instalados += @($lista | ForEach-Object Title); foreach ($u in $lista) { [pscustomobject]@{ Titulo = $u.Title; Ok = $true } } }
 }
@@ -129,6 +131,13 @@ Teste 'sem internet: avisa, nao quebra e devolve codigo de incompleto' {
   function ListaNvidia { throw 'sem rede' }; function Invoke-WebRequest { throw 'sem rede' }; function BuscarNoWindowsUpdate { throw 'sem rede' }
   Principal
   Igual 0 $instalados.Count 'instalacoes'; Igual 3 $resumo.Count 'itens no resumo'; Igual 3 $codigo 'codigo'
+  Confere (($paginasAbertas -join ' ') -match 'nvidia\.com.*amd\.com.*ms-settings:windowsupdate') "paginas oficiais do que faltou: $paginasAbertas"
+}
+Teste 'modo verificar nao abre pagina nenhuma, nem quando a consulta falha' {
+  . $motor -SomenteVerificar -Pasta (Join-Path $tmp 'vp'); . $SIMULACAO; PrepararPc
+  function ListaNvidia { throw 'sem rede' }; function Invoke-WebRequest { throw 'sem rede' }; function BuscarNoWindowsUpdate { throw 'sem rede' }
+  Principal
+  Igual 3 $codigo 'codigo'; Igual 0 $paginasAbertas.Count 'paginas abertas'
 }
 Teste 'placa NVIDIA sem driver (PC formatado): Windows Update primeiro, NVIDIA depois' {
   . $motor -Pasta (Join-Path $tmp 'f'); . $SIMULACAO; PrepararPc; $script:gpuNome = 'Microsoft Basic Display Adapter'
@@ -151,6 +160,29 @@ Teste 'instalador que pede reinicio (3010) conta como instalado' {
   . $motor -Pasta (Join-Path $tmp 'r'); . $SIMULACAO; PrepararPc; $script:gpuVersao = '32.0.16.2147'; $script:codigoInstalador = 3010
   Principal
   Igual 'INSTALADO' (Resultado 'Chipset AMD*') 'chipset'; Confere $precisaReiniciar 'reinicio'
+}
+
+Teste 'driver do Windows Update que falha aparece como falha e abre o Windows Update' {
+  . $motor -Pasta (Join-Path $tmp 'wf'); . $SIMULACAO; PrepararPc
+  $script:updates = @([pscustomobject]@{ Title = 'Realtek - Net'; DriverClass = 'Net' }, [pscustomobject]@{ Title = 'Intel - Bluetooth'; DriverClass = 'Bluetooth' })
+  function InstalarDoWindowsUpdate($lista) { foreach ($u in $lista) { [pscustomobject]@{ Titulo = $u.Title; Ok = ($u.Title -match 'Realtek') } } }
+  Principal
+  Igual '1 de 2 instalado(s)' (Resultado 'Windows Update*') 'resultado'; Igual 3 $codigo 'codigo'
+  Igual 'ms-settings:windowsupdate-optionalupdates' ($paginasAbertas -join ' ') 'paginas abertas'
+}
+# Visto num PC real (B550, 24/12/2026): o instalador 8.11.26.148 instala tudo e devolve 2,
+# um codigo que a AMD nao documenta.
+Teste 'chipset AMD instalado conta como instalado, seja qual for o codigo do instalador' {
+  . $motor -Pasta (Join-Path $tmp 'c2'); . $SIMULACAO; PrepararPc; $script:gpuVersao = '32.0.16.2147'; $script:codigoInstalador = 2
+  Principal
+  Igual 'INSTALADO' (Resultado 'Chipset AMD*') 'chipset'; Igual 0 $codigo 'codigo'
+  Confere $precisaReiniciar 'reinicio'; Igual 0 $paginasAbertas.Count 'paginas abertas'
+}
+Teste 'chipset AMD que nao mudou de versao e'' falha, e so'' a pagina da AMD e'' aberta' {
+  . $motor -Pasta (Join-Path $tmp 'c0'); . $SIMULACAO; PrepararPc; $script:gpuVersao = '32.0.16.2147'; $script:chipsetDepois = '8.8.12.551'
+  Principal
+  Confere ((Resultado 'Chipset AMD*') -match 'nao instalou') "resultado: $(Resultado 'Chipset AMD*')"; Igual 3 $codigo 'codigo'
+  Igual 1 $paginasAbertas.Count 'paginas abertas'; Confere ($paginasAbertas[0] -match 'amd\.com.*b550') "pagina: $paginasAbertas"
 }
 
 Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue
