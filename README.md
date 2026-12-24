@@ -3,6 +3,7 @@
 > Otimizador **reversível** do Windows 10 e 11, com central de drivers e runtimes oficiais para
 > depois de formatar. Um único `.exe`, sem instalação e sem dependências.
 
+[![Testes](https://github.com/celinfiote/adaptive-pc-optimizer/actions/workflows/testes.yml/badge.svg)](https://github.com/celinfiote/adaptive-pc-optimizer/actions/workflows/testes.yml)
 [![Licença: MIT](https://img.shields.io/badge/Licença-MIT-green.svg)](LICENSE)
 [![Windows 10 e 11](https://img.shields.io/badge/Windows-10%20%7C%2011-0078D6.svg)](#)
 

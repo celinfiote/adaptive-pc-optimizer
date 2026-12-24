@@ -1,0 +1,23 @@
+name: Testes
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    # Máquina descartável: aqui o ciclo otimizar/desfazer roda no Windows de verdade.
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Testes do código e do motor de drivers
+        shell: powershell
+        run: .\tests\testar.ps1
+      - name: Ciclo completo com o .exe publicado
+        shell: powershell
+        run: .\tests\e2e.ps1
