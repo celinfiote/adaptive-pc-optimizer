@@ -1,0 +1,47 @@
+{
+  "timestamp": "2026-11-17T14:11:52.982Z",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "d822f6e0-e386-46aa-ad4a-43f438d1b6a0",
+  "tarefaId": null,
+  "totalTestes": 5,
+  "passaram": 5,
+  "falharam": 0,
+  "cenarios": [
+    {
+      "cenario": 1,
+      "nome": "Acessibilidade e Estrutura do Plano Consolidado",
+      "sucesso": true,
+      "detalhes": "Plano consolidado acessível, com cabeçalho, objetivo alinhado e mapeamento de todas as fontes oficiais do repositório.",
+      "horario": "2026-11-17T14:11:52.992Z"
+    },
+    {
+      "cenario": 2,
+      "nome": "Mapeamento Completo de Etapas e Tarefas",
+      "sucesso": true,
+      "detalhes": "Todas as 5 etapas estruturadas com tarefas ordenadas, escopo delimitado e critérios objetivos de conclusão.",
+      "horario": "2026-11-17T14:11:52.997Z"
+    },
+    {
+      "cenario": 3,
+      "nome": "Salvaguarda de Distinção entre Documentação e Execução",
+      "sucesso": true,
+      "detalhes": "Documentação formaliza categoricamente que o cadastro e planejamento não realizam modificações no sistema operacional.",
+      "horario": "2026-11-17T14:11:53.002Z"
+    },
+    {
+      "cenario": 4,
+      "nome": "Reconciliação com o Cadastro Oficial no Hub",
+      "sucesso": true,
+      "detalhes": "Cadastro no Hub auditado: requisitos e planejamento concluídos, tarefas ordenadas e próxima etapa (Implementação) identificada.",
+      "horario": "2026-11-17T14:11:53.040Z"
+    },
+    {
+      "cenario": 5,
+      "nome": "Governança, Ausência de Bloqueios e Próximo Passo",
+      "sucesso": true,
+      "detalhes": "Ausência total de tarefas bloqueadas ou dependências cíclicas; próximo passo determinado conforme ordem oficial.",
+      "horario": "2026-11-17T14:11:53.072Z"
+    }
+  ]
+}

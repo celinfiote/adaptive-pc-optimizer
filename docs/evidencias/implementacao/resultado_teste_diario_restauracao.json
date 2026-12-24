@@ -1,0 +1,70 @@
+{
+  "timestamp": "2026-11-17T15:12:01.774Z",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "ed7a1294-8aad-4b67-87bf-a7d1d81c2091",
+  "tarefaId": "chp_92f2686e848c37ae60acd797",
+  "criterioId": "chp_fc9144da5421ab309ecb1134",
+  "suite": "scripts/verificar_diario_restauracao.cjs",
+  "totalTestes": 8,
+  "passaram": 8,
+  "falharam": 0,
+  "cenarios": [
+    {
+      "cenario": 1,
+      "nome": "Auditoria Estrutural dos Contratos de Diário e Rollback",
+      "sucesso": true,
+      "detalhes": "Métodos BeginJournal, SaveJournal, QueryRegValue, SetReg e rotinas de restauração auditados em C# e JS.",
+      "horario": "2026-11-17T15:12:01.775Z"
+    },
+    {
+      "cenario": 2,
+      "nome": "Restauração Exata de Valores Pré-Existentes",
+      "sucesso": true,
+      "detalhes": "Simulação de reversão fidedigna de valor alterado (0x26 -> 0x2) com restauração exata de tipo e dado original.",
+      "horario": "2026-11-17T15:12:01.775Z"
+    },
+    {
+      "cenario": 3,
+      "nome": "Exclusão Fidedigna de Valores Inexistentes (Sem Valor Arbitrário)",
+      "sucesso": true,
+      "detalhes": "Chaves criadas durante otimização são deletadas no rollback, sem atribuir valores padrão artificiais (como 0 ou nulo).",
+      "horario": "2026-11-17T15:12:01.775Z"
+    },
+    {
+      "cenario": 4,
+      "nome": "Tolerância a Gravações Parcialmente Falhas",
+      "sucesso": true,
+      "detalhes": "Gravação incremental regrava o diário em disco a cada ajuste, permitindo recuperação total em caso de interrupção abrupta.",
+      "horario": "2026-11-17T15:12:01.779Z"
+    },
+    {
+      "cenario": 5,
+      "nome": "Tratamento de Permissões Insuficientes e Falhas",
+      "sucesso": true,
+      "detalhes": "Sistema rastreia falhas de acesso individualmente em failedWrites, garantindo contabilidade real sem falsos positivos.",
+      "horario": "2026-11-17T15:12:01.779Z"
+    },
+    {
+      "cenario": 6,
+      "nome": "Proteção Anti-Machine Leak (Validação de Hostname)",
+      "sucesso": true,
+      "detalhes": "Restauração recusa diários de computadores externos, protegendo nome do host e configurações de rede contra sobrescrita indevida.",
+      "horario": "2026-11-17T15:12:01.780Z"
+    },
+    {
+      "cenario": 7,
+      "nome": "Ordem Inversa de Restauração LIFO",
+      "sucesso": true,
+      "detalhes": "Garantia de que alterações mais recentes são revertidas antes de suas predecessoras, evitando inconsistências de Registro.",
+      "horario": "2026-11-17T15:12:01.781Z"
+    },
+    {
+      "cenario": 8,
+      "nome": "Resiliência a Diários Corrompidos ou Truncados",
+      "sucesso": true,
+      "detalhes": "Arquivos truncados são identificados sem aplicar comandos parciais perigosos, acionando fallback de Restauração do Sistema.",
+      "horario": "2026-11-17T15:12:01.781Z"
+    }
+  ]
+}

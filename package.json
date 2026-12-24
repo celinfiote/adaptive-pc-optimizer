@@ -8,6 +8,10 @@
   },
   "scripts": {
     "verificar": "node scripts/verificar_requisitos_rollback.cjs",
+    "verificar:diagnostico": "node scripts/verificar_diagnostico_ajustes.cjs",
+    "verificar:diario": "node scripts/verificar_diario_restauracao.cjs",
+    "verificar:drivers": "node scripts/verificar_selecao_drivers_assinatura.cjs",
+    "verificar:tudo": "node scripts/verificar_requisitos_rollback.cjs && node scripts/verificar_diagnostico_ajustes.cjs && node scripts/verificar_diario_restauracao.cjs && node scripts/verificar_selecao_drivers_assinatura.cjs",
     "start": "node index.js",
     "optimize": "node index.js --apply",
     "restore": "node index.js --restore",

@@ -1,0 +1,70 @@
+{
+  "timestamp": "2026-11-17T15:12:01.721Z",
+  "projeto": "adaptive-pc-optimizer",
+  "projetoId": "119c9590-91de-4081-9548-c4a42c20a291",
+  "etapaId": "ed7a1294-8aad-4b67-87bf-a7d1d81c2091",
+  "tarefaId": "chp_95c70441fe5c1b278cef6cf7",
+  "criterioId": "chp_fc9144da5421ab309ecb1134",
+  "suite": "scripts/verificar_diagnostico_ajustes.cjs",
+  "totalTestes": 8,
+  "passaram": 8,
+  "falharam": 0,
+  "cenarios": [
+    {
+      "cenario": 1,
+      "nome": "Diagnóstico de CPU e Condicionamento de Prioridades",
+      "sucesso": true,
+      "detalhes": "Detector inspeciona Win32_Processor (nome, núcleos físicos, threads, AMD/Intel) e calibra escalonamento em cpu_scheduler.js.",
+      "horario": "2026-11-17T15:12:01.723Z"
+    },
+    {
+      "cenario": 2,
+      "nome": "Diagnóstico de GPU e Suporte a HAGS",
+      "sucesso": true,
+      "detalhes": "Detector consulta Win32_VideoController e condiciona ativação de HwSchMode à compatibilidade de hardware e versão do kernel.",
+      "horario": "2026-11-17T15:12:01.723Z"
+    },
+    {
+      "cenario": 3,
+      "nome": "Diagnóstico de Memória RAM e Salvaguardas de Kernel",
+      "sucesso": true,
+      "detalhes": "RAM é categorizada por capacidade real; DisablePagingExecutive possui guarda estrita contra máquinas com menos de 16GB.",
+      "horario": "2026-11-17T15:12:01.723Z"
+    },
+    {
+      "cenario": 4,
+      "nome": "Diagnóstico de Armazenamento e Sistema Operacional (Build)",
+      "sucesso": true,
+      "detalhes": "Detector diferencia barramentos de mídia (NVMe vs SATA) e valida compilação do Windows via WMI.",
+      "horario": "2026-11-17T15:12:01.723Z"
+    },
+    {
+      "cenario": 5,
+      "nome": "Verificação de Disponibilidade de Ferramentas Nativas",
+      "sucesso": true,
+      "detalhes": "Disponibilidade de winget, 7-Zip e serviços COM (Windows Update) é verificada antecipadamente, prevenindo falhas cegas e mensagens falsas.",
+      "horario": "2026-11-17T15:12:01.724Z"
+    },
+    {
+      "cenario": 6,
+      "nome": "Leitura Fidedigna de Valores Atuais do Registro (Sem Hardcode)",
+      "sucesso": true,
+      "detalhes": "A opção de status consulta o Registro ao vivo via reg query e reporta fidedignamente o estado de cada chave.",
+      "horario": "2026-11-17T15:12:01.724Z"
+    },
+    {
+      "cenario": 7,
+      "nome": "Salvaguarda de Não-Mutação no Cadastro e Auditoria",
+      "sucesso": true,
+      "detalhes": "Auditoria executada de forma estritamente analítica e isolada, sem aplicar alterações reais no Registro ou baixar drivers.",
+      "horario": "2026-11-17T15:12:01.724Z"
+    },
+    {
+      "cenario": 8,
+      "nome": "Integração de Fluxo Real em index.js",
+      "sucesso": true,
+      "detalhes": "index.js orquestra detecção, banner, benchmark de leitura ao vivo e aplicação condicionada com backup prévio.",
+      "horario": "2026-11-17T15:12:01.724Z"
+    }
+  ]
+}
