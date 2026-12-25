@@ -86,6 +86,9 @@ function VersaoNvidia($driverVersion) {
   return [version]("{0}.{1}" -f [int]$d.Substring(0, 3), [int]$d.Substring(3))
 }
 
+# Como a NVIDIA escreve: 566.03. O [version] serve pra comparar, mas mostraria 566.3.
+function TextoNvidia($v) { if ($v) { return ('{0}.{1:00}' -f $v.Major, $v.Minor) }; return 'nenhum / generico' }
+
 # Pelo barramento PCI (10DE = NVIDIA): logo depois de formatar, a placa ainda se
 # chama "Microsoft Basic Display Adapter".
 function PlacaNvidia { return Get-CimInstance Win32_VideoController | Where-Object { $_.PNPDeviceID -match 'VEN_10DE' } | Select-Object -First 1 }
@@ -118,7 +121,7 @@ function EscolherProduto($catalogo, $series, $nomeGpu, $notebook) {
 function DriverNvidia($g) {
   Titulo "Placa de video: $($g.Name)"
   $atual = VersaoNvidia $g.DriverVersion
-  Info ("driver instalado: " + $(if ($atual) { $atual } else { 'nenhum / generico' }))
+  Info "driver instalado: $(TextoNvidia $atual)"
 
   try { $prod = EscolherProduto (ListaNvidia 3) (ListaNvidia 2) $g.Name (ENotebook) }
   catch { Pendencia 'Driver NVIDIA' 'catalogo indisponivel' "catalogo da NVIDIA fora do ar: $($_.Exception.Message)" $PAGINA_NVIDIA; return }
@@ -131,11 +134,12 @@ function DriverNvidia($g) {
   $info = @($r.IDS)[0].downloadInfo
   if (-not $info.Version -or $info.DownloadURL -notmatch '^https://[a-z0-9.-]+\.nvidia\.com/') { Pendencia 'Driver NVIDIA' 'sem driver no catalogo' 'a NVIDIA nao devolveu um driver valido pra este modelo' $PAGINA_NVIDIA; return }
   $melhor = [version]$info.Version
-  $item = "Driver NVIDIA $melhor"
-  Info ("melhor driver pra este modelo: {0} Game Ready WHQL ({1})" -f $melhor, $info.ReleaseDateTime)
+  $melhorTexto = TextoNvidia $melhor
+  $item = "Driver NVIDIA $melhorTexto"
+  Info ("melhor driver pra este modelo: {0} Game Ready WHQL ({1})" -f $melhorTexto, $info.ReleaseDateTime)
 
   if ($atual -and $atual -ge $melhor) { Bom 'ja esta na melhor versao - nada a fazer'; Registrar $item 'ja atualizado'; return }
-  if ($SomenteVerificar) { Info "-> seria instalado: $melhor (atual: $atual)"; Registrar $item "disponivel (atual $atual)"; return }
+  if ($SomenteVerificar) { Info "-> seria instalado: $melhorTexto (atual: $(TextoNvidia $atual))"; Registrar $item "disponivel (atual $(TextoNvidia $atual))"; return }
 
   $arq = Join-Path $Pasta ([IO.Path]::GetFileName($info.DownloadURL))
   Info ("baixando {0} ({1}) - pode demorar alguns minutos..." -f [IO.Path]::GetFileName($arq), $info.DownloadURLFileSize)
@@ -154,8 +158,8 @@ function DriverNvidia($g) {
   $saida = Instalador $arq @('-s', '-noreboot', '-noeula')
   $script:precisaReiniciar = $true
   $depois = VersaoNvidia (PlacaNvidia).DriverVersion
-  if ($depois -ge $melhor) { Bom "driver NVIDIA $melhor instalado"; Registrar $item 'INSTALADO' }
-  else { Pendencia $item "incerto (codigo $saida)" "o instalador terminou (codigo $saida), mas o driver ativo ainda e' $depois - reinicie e confira" $PAGINA_NVIDIA }
+  if ($depois -ge $melhor) { Bom "driver NVIDIA $melhorTexto instalado"; Registrar $item 'INSTALADO' }
+  else { Pendencia $item "incerto (codigo $saida)" "o instalador terminou (codigo $saida), mas o driver ativo ainda e' $(TextoNvidia $depois) - reinicie e confira" $PAGINA_NVIDIA }
 }
 
 # ---------------------------------------------------------------------------
