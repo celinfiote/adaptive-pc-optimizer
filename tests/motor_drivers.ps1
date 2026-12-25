@@ -71,6 +71,14 @@ Teste 'versao do Windows vira versao da NVIDIA' {
   Igual '616.64' (VersaoNvidia '32.0.16.1664') 'versao'
   Igual '582.5' (VersaoNvidia '32.0.15.8205') 'versao'
 }
+Teste 'versao da NVIDIA aparece na tela como a NVIDIA escreve (582.05, nao 582.5)' {
+  . $motor -SomenteVerificar -Pasta (Join-Path $tmp 'z'); . $SIMULACAO; PrepararPc
+  function Invoke-RestMethod { [pscustomobject]@{ IDS = @([pscustomobject]@{ downloadInfo = [pscustomobject]@{ Version = '621.07'; ReleaseDateTime = 'dez'; DownloadURL = 'https://us.download.nvidia.com/Windows/621.07/x.exe' } }) } }
+  $tela = Principal 6>&1 | Out-String
+  Confere ($tela -match 'driver instalado: 582\.05\b') "instalado: $tela"
+  Confere ($tela -match 'melhor driver pra este modelo: 621\.07 ') "do catalogo: $tela"
+  Igual 'disponivel (atual 582.05)' (Resultado 'Driver NVIDIA 621.07') 'resumo'
+}
 Teste 'modelo e'' achado com ou sem "NVIDIA" no nome do catalogo' {
   . $motor
   Igual 942 (EscolherProduto $CATALOGO $SERIES 'NVIDIA GeForce RTX 3060' $false).Value 'RTX 3060'

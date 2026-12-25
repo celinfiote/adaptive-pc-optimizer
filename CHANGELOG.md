@@ -1,5 +1,11 @@
 # Histórico de versões
 
+## 1.1.3 (25/12/2026)
+
+### Corrigido
+- **Versão do driver NVIDIA com zero** aparecia sem ele: `566.03` virava `566.3`, um número que não existe no
+  site da NVIDIA. A comparação entre versões já estava certa; mudou só o que aparece na tela.
+
 ## 1.1.2 (24/12/2026)
 
 ### Corrigido
